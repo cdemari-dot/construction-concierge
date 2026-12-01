@@ -69,17 +69,6 @@ export function TodayView({ firstName, week, onOpenSite, onGo }: { firstName: st
             {greeting()}, {firstName}
           </div>
         </div>
-        <button
-          type="button"
-          className="fa-btn quiet"
-          style={{ margin: 0, width: "auto", padding: "0 14px", height: 36, fontSize: 13, flexShrink: 0 }}
-          onClick={async () => {
-            await sb.auth.signOut();
-            window.location.href = "/login";
-          }}
-        >
-          Sign out
-        </button>
       </div>
       <div style={{ color: "var(--mute)", fontSize: 13, display: "flex", alignItems: "center", gap: 6, margin: "6px 0 16px", minHeight: 20 }}>
         {wx && (
