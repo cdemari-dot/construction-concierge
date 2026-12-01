@@ -111,9 +111,11 @@ export default async function TmSheetPage({ params }: { params: Promise<{ ticket
           ← T&amp;M tickets
         </Link>
         <PrintButton />
+        <a href={`/api/tm-pdf/${ticket.id}`} target="_blank" rel="noopener" className="cc-btn sm">
+          Download PDF (photos, signature, GPS)
+        </a>
         {canEditLogo && <LogoUpload companyId={ticket.company_id} hasLogo={!!logo} />}
-        <span style={{ color: "var(--mute)", fontSize: 12 }}>In the print window you can also choose “Save as PDF”.</span>
-      </div>
+              </div>
 
       <article className="tm-sheet">
         <header className="tm-letterhead">

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import type { TmTicketStatus } from "@/lib/types/database";
+import { buildTmPdf } from "@/lib/tmPdf";
 
 export async function closeIncident(id: string) {
   const user = await getCurrentUser();
@@ -78,19 +79,12 @@ export async function emailTmTicket(id: string): Promise<string> {
   if (error || !t) throw new Error(error?.message ?? "Ticket not found");
   if (!t.super_signature_path) throw new Error("Ticket is not signed yet.");
 
-  const [{ data: job }, { data: company }, { data: file, error: dlError }] = await Promise.all([
+  const [{ data: job }, { data: company }, pdf] = await Promise.all([
     supabase.from("jobs").select("job_number, name, address, pm_id, client_id").eq("id", t.job_id).single(),
     supabase.from("companies").select("name").eq("id", t.company_id).single(),
-    supabase.storage.from("signatures").download(t.super_signature_path),
+    buildTmPdf(supabase, id),
   ]);
-  if (dlError || !file) throw new Error(`Could not load signature: ${dlError?.message ?? "missing"}`);
-  const sigBase64 = Buffer.from(await file.arrayBuffer()).toString("base64");
-
-  const photoFiles: { filename: string; content: string }[] = [];
-  for (const [i, path] of ((t.photo_paths ?? []) as string[]).entries()) {
-    const { data: ph } = await supabase.storage.from("tm-ticket-photos").download(path);
-    if (ph) photoFiles.push({ filename: `photo-${i + 1}.jpg`, content: Buffer.from(await ph.arrayBuffer()).toString("base64") });
-  }
+  const photoCount = ((t.photo_paths ?? []) as string[]).length;
 
   const companyName = company?.name ?? "Your contractor";
   const jobLine = job ? `${job.job_number} · ${job.name}` : "Job";
@@ -110,11 +104,11 @@ export async function emailTmTicket(id: string): Promise<string> {
 <table style="border-collapse:collapse;width:100%">
 <tr><td style="${cell}">Labour hours</td><td style="text-align:right;${cell}">${t.hours} h</td></tr>
 ${t.work_area ? `<tr><td style="${cell}">Area</td><td style="text-align:right;${cell}">${esc(String(t.work_area))}</td></tr>` : ""}
-${lineRows("Equipment", t.equipment)}${lineRows("Materials", t.materials)}<tr><td style="padding:6px 0">Photos attached</td><td style="text-align:right">${photoFiles.length}</td></tr>
+${lineRows("Equipment", t.equipment)}${lineRows("Materials", t.materials)}<tr><td style="padding:6px 0">Photos</td><td style="text-align:right">${photoCount}</td></tr>
 </table>
 ${t.work_description ? `<p style="margin:16px 0 4px"><b>Work performed</b><br>${esc(String(t.work_description)).replace(/\n/g, "<br>")}</p>` : ""}
 <p style="margin:16px 0 4px">Signed by <b>${esc(t.super_name)}</b>${signedAt}.</p>
-<p style="color:#555;font-size:13px">Signature and photos attached. Reply to this email with any questions.</p></div>`;
+<p style="color:#555;font-size:13px">The full signed ticket (photos, signature and GPS location) is attached as a PDF. Reply to this email with any questions.</p></div>`;
 
   // Who gets the two copies: the client (super's email on the ticket, else the client's contact
   // email) and the PM designated on the job (else the company owner).
@@ -134,7 +128,7 @@ ${t.work_description ? `<p style="margin:16px 0 4px"><b>Work performed</b><br>${
   }
   if (!clientEmail && !pmEmail) throw new Error("No client email on the ticket and no PM or owner email to send to.");
 
-  const attachments = [{ filename: "signature.png", content: sigBase64 }, ...photoFiles];
+  const attachments = [{ filename: pdf.filename, content: Buffer.from(pdf.bytes).toString("base64") }];
   const subject = `T&M ticket ${t.ticket_date} — ${jobLine} — ${companyName}`;
   const send = async (to: string, replyTo: string | null | undefined, subj: string, body: string) => {
     const res = await fetch("https://api.resend.com/emails", {

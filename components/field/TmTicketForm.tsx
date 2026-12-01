@@ -38,6 +38,24 @@ function Lines({ rows, onChange, placeholder, addLabel }: { rows: TmLine[]; onCh
   );
 }
 
+// Re-encodes a photo as a JPEG no wider/taller than 1800 px: keeps the PDF and email small and turns
+// iPhone HEIC shots into a format the PDF can hold. Falls back to the original file if the browser can't.
+async function toJpeg(file: File): Promise<Blob> {
+  try {
+    const bmp = await createImageBitmap(file);
+    const s = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * s);
+    c.height = Math.round(bmp.height * s);
+    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close();
+    const out = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.82));
+    return out ?? file;
+  } catch {
+    return file;
+  }
+}
+
 export function TmTicketForm({ companyId, jobId, createdBy }: { companyId: string; jobId: string; createdBy: string }) {
   const [superName, setSuperName] = useState("");
   const [superEmail, setSuperEmail] = useState("");
@@ -53,6 +71,25 @@ export function TmTicketForm({ companyId, jobId, createdBy }: { companyId: strin
   const [ok, setOk] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [gps, setGps] = useState<{ lat: number; lon: number } | null>(null);
+  const [gpsNote, setGpsNote] = useState("Getting location…");
+
+  // GPS of where the ticket is filled in, printed on the PDF with a map link.
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGpsNote("Location not available on this device.");
+      return;
+    }
+    const id = navigator.geolocation.watchPosition(
+      (p) => {
+        setGps({ lat: p.coords.latitude, lon: p.coords.longitude });
+        setGpsNote(`Location captured (±${Math.round(p.coords.accuracy)} m)`);
+      },
+      () => setGpsNote("Location is off. Allow location for this site to tag the ticket."),
+      { enableHighAccuracy: true, maximumAge: 60000, timeout: 20000 },
+    );
+    return () => navigator.geolocation.clearWatch(id);
+  }, []);
 
   // Pre-fill hours from today's actual shifts at this job (still editable).
   useEffect(() => {
@@ -88,7 +125,8 @@ export function TmTicketForm({ companyId, jobId, createdBy }: { companyId: strin
     const photoPaths: string[] = [];
     for (let i = 0; i < photos.length; i++) {
       const path = `${companyId}/${jobId}/${ticketId}/${i + 1}.jpg`;
-      const up = await supabase.storage.from("tm-ticket-photos").upload(path, photos[i].file, { contentType: photos[i].file.type || "image/jpeg" });
+      const body = await toJpeg(photos[i].file);
+      const up = await supabase.storage.from("tm-ticket-photos").upload(path, body, { contentType: "image/jpeg" });
       if (up.error) {
         setError(`Photo ${i + 1} did not upload: ${up.error.message}. Ticket NOT saved.`);
         setBusy(false);
@@ -111,6 +149,8 @@ export function TmTicketForm({ companyId, jobId, createdBy }: { companyId: strin
       equipment: equipment.filter((r) => r.item.trim() && r.qty > 0),
       materials: materials.filter((r) => r.item.trim() && r.qty > 0),
       photo_paths: photoPaths,
+      gps_lat: gps?.lat ?? null,
+      gps_lon: gps?.lon ?? null,
       status: signaturePath ? "signed" : "draft",
       super_signature_path: signaturePath,
       signed_at: signaturePath ? new Date().toISOString() : null,
@@ -199,7 +239,9 @@ export function TmTicketForm({ companyId, jobId, createdBy }: { companyId: strin
           e.target.value = "";
         }}
       />
-      <div className="fa-help">Opens the camera. Photos attach to the ticket and the copy sent to the super.</div>
+      <div className="fa-help">Opens the camera. Photos go into the PDF ticket emailed to the super.</div>
+
+      <div className="fa-help" style={{ marginTop: 10 }}>{gpsNote}</div>
 
       <Label>Super signs here</Label>
       <SignaturePad key={padKey} onChange={setSignature} />
