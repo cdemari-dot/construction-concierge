@@ -307,9 +307,6 @@ export function KioskApp({ job, toolboxTalk }: { job: KioskJob; toolboxTalk: Kio
           <div style={{ textAlign: "left" }}>
             <AllocationCard supabase={supabase} jobId={job.id} />
           </div>
-          <button className="cc-btn lime" type="button" style={{ height: 64, fontSize: 19 }} onClick={() => beginPunch(worker)} disabled={busy}>
-            Clock in / out
-          </button>
           <button className="cc-btn" type="button" style={{ height: 64, fontSize: 19 }} onClick={() => setStep("board")}>
             Site board: who&apos;s on site
           </button>
@@ -321,6 +318,9 @@ export function KioskApp({ job, toolboxTalk }: { job: KioskJob; toolboxTalk: Kio
           </button>
           <button className="cc-btn" type="button" style={{ height: 64, fontSize: 19 }} onClick={() => setStep("incident")}>
             Incident report
+          </button>
+          <button className="cc-btn ghost" type="button" style={{ height: 52 }} onClick={() => beginPunch(worker)} disabled={busy}>
+            Clock in / out (optional)
           </button>
           <button className="cc-btn ghost" type="button" style={{ height: 52 }} onClick={resetAll}>
             Done

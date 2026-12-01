@@ -22,11 +22,11 @@ interface FieldJob {
 
 const TABS: { key: string; icon: IconName; label: string }[] = [
   { key: "today", icon: "home", label: "Today" },
-  { key: "clock", icon: "clock", label: "My clock" },
   { key: "log", icon: "log", label: "Log" },
   { key: "extras", icon: "plus", label: "Extras" },
   { key: "tm", icon: "receipt", label: "T&M" },
   { key: "incident", icon: "alert", label: "Incident" },
+  { key: "clock", icon: "clock", label: "Clock" },
 ];
 type Tab = "today" | "clock" | "log" | "extras" | "tm" | "incident";
 
@@ -55,7 +55,7 @@ export function FieldApp({
 
   return (
     <div className="fa-wrap">
-      {tab === "today" && <TodayView firstName={firstName} week={week} onOpenSite={(id) => { setJobId(id); setTab("clock"); }} onGo={(t) => setTab(t)} />}
+      {tab === "today" && <TodayView firstName={firstName} week={week} onOpenSite={(id) => { setJobId(id); setTab("log"); }} onGo={(t) => setTab(t)} />}
 
       {tab !== "today" && !job && (
         <div style={{ textAlign: "center", paddingTop: 40 }}>
