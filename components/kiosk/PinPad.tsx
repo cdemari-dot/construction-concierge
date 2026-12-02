@@ -21,13 +21,13 @@ export function PinPad({
   return (
     <div style={{ textAlign: "center" }}>
       <div style={{ display: "grid", placeItems: "center", color: "var(--cyan)" }}>
-        <Icon name="clock" size={44} />
+        <Icon name="home" size={44} />
       </div>
       <div className="display" style={{ fontSize: 28, margin: "4px 0 4px" }}>
-        Clock in or out
+        Enter your PIN
       </div>
       <div style={{ color: error ? "var(--red)" : "var(--mute)", minHeight: 24, fontSize: 15 }}>
-        {error ?? (message || "Type your 4-digit PIN")}
+        {error ?? (message || "Foremen: tools. Crew: clock in or out.")}
       </div>
       <div style={{ display: "flex", gap: 14, justifyContent: "center", margin: "16px 0 20px" }}>
         {[0, 1, 2, 3].map((i) => (
