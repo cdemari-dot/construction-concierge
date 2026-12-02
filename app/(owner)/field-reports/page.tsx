@@ -45,12 +45,17 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
           </div>
           <Tag color={r.status === "open" ? "red" : "mute"}>{r.status}</Tag>
         </div>
-        <div style={{ fontSize: 13.5 }}>{r.description}</div>
+        <div style={{ fontSize: 13.5, whiteSpace: "pre-wrap" }}>{r.description}</div>
         <div style={{ fontSize: 12, color: "var(--mute)" }}>
           First aid: {r.first_aid_given ? `yes${r.first_aid_by ? ` (${r.first_aid_by})` : ""}` : "no"} · Medical attention: {r.needs_medical ? "YES" : "no"}
           {r.witness ? ` · Witness: ${r.witness}` : ""}
         </div>
-        {r.status === "open" && <div><ReportButton label="Mark closed" run={closeIncident.bind(null, r.id)} /></div>}
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <a className="cc-btn ghost sm" href={`/api/incident-pdf/${r.id}`} target="_blank" rel="noopener">
+            Full report (PDF)
+          </a>
+          {r.status === "open" && <ReportButton label="Mark closed" run={closeIncident.bind(null, r.id)} />}
+        </div>
       </div>
     ));
     if (rows.length === 0) body = <Empty text="No incident reports." />;

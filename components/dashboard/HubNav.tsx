@@ -14,6 +14,7 @@ const NAV = [
   { href: "/toolbox", label: "Toolbox Talks" },
   { href: "/field-reports", label: "Field Reports" },
   { href: "/team", label: "Team" },
+  { href: "/settings", label: "Documents" },
   { href: "/finance", label: "Finance & Cash" },
   { href: "/scale", label: "Grow Safely" },
   { href: "/change-orders", label: "Change Orders" },

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { fetchTodayCrew } from "@/lib/todayCrew";
 import { todayToronto } from "@/lib/today";
+import { toJpeg } from "@/lib/toJpeg";
 import { emailTmTicket } from "@/app/(owner)/field-reports/actions";
 import { SignaturePad } from "./SignaturePad";
 import { Icon } from "./Icon";
@@ -36,24 +37,6 @@ function Lines({ rows, onChange, placeholder, addLabel }: { rows: TmLine[]; onCh
       </button>
     </div>
   );
-}
-
-// Re-encodes a photo as a JPEG no wider/taller than 1800 px: keeps the PDF and email small and turns
-// iPhone HEIC shots into a format the PDF can hold. Falls back to the original file if the browser can't.
-async function toJpeg(file: File): Promise<Blob> {
-  try {
-    const bmp = await createImageBitmap(file);
-    const s = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement("canvas");
-    c.width = Math.round(bmp.width * s);
-    c.height = Math.round(bmp.height * s);
-    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-    bmp.close();
-    const out = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.82));
-    return out ?? file;
-  } catch {
-    return file;
-  }
 }
 
 export function TmTicketForm({ companyId, jobId, createdBy }: { companyId: string; jobId: string; createdBy: string }) {

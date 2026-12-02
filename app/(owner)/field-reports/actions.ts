@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import type { TmTicketStatus } from "@/lib/types/database";
 import { buildTmPdf } from "@/lib/tmPdf";
+import { coBrand } from "@/lib/docSettings";
 
 export async function closeIncident(id: string) {
   const user = await getCurrentUser();
@@ -99,7 +100,7 @@ export async function emailTmTicket(id: string): Promise<string> {
           .join("")
       : "";
   const html = `<div style="font-family:Arial,sans-serif;max-width:560px">
-<h2 style="margin:0 0 4px">T&amp;M Ticket — ${esc(companyName)}</h2>
+<h2 style="margin:0 0 4px">T&amp;M Ticket — ${esc(coBrand(companyName))}</h2>
 <p style="color:#555;margin:0 0 16px">${esc(jobLine)}${job?.address ? ` · ${esc(job.address)}` : ""}<br>Date: ${esc(t.ticket_date)}</p>
 <table style="border-collapse:collapse;width:100%">
 <tr><td style="${cell}">Labour hours</td><td style="text-align:right;${cell}">${t.hours} h</td></tr>
@@ -129,7 +130,7 @@ ${t.work_description ? `<p style="margin:16px 0 4px"><b>Work performed</b><br>${
   if (!clientEmail && !pmEmail) throw new Error("No client email on the ticket and no PM or owner email to send to.");
 
   const attachments = [{ filename: pdf.filename, content: Buffer.from(pdf.bytes).toString("base64") }];
-  const subject = `T&M ticket ${t.ticket_date} — ${jobLine} — ${companyName}`;
+  const subject = `T&M ticket ${t.ticket_date} — ${jobLine} — ${coBrand(companyName)}`;
   const send = async (to: string, replyTo: string | null | undefined, subj: string, body: string) => {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",

@@ -1,6 +1,7 @@
 import "server-only";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { coBrand, loadDocSettings } from "@/lib/docSettings";
 
 // Builds the full T&M ticket as a PDF: header, job, work performed, equipment and materials,
 // the super's signature, where it was signed (GPS), and every photo. Quantities only, no prices.
@@ -18,7 +19,7 @@ type Line = { item: string; qty: number; unit: string };
 
 // The built-in PDF fonts only cover Latin-1 plus a few symbols; swap anything else so text never breaks the PDF.
 const WIN_EXTRA = new Set("—–‘’“”•…€™".split(""));
-const clean = (s: unknown) =>
+export const clean = (s: unknown) =>
   String(s ?? "")
     .replace(/\r/g, "")
     .split("")
@@ -27,7 +28,7 @@ const clean = (s: unknown) =>
 
 const qty = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, ""));
 
-function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
+export function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
   const out: string[] = [];
   for (const para of clean(text).split("\n")) {
     let line = "";
@@ -52,7 +53,7 @@ function metersBetween(aLat: number, aLon: number, bLat: number, bLon: number) {
   return 2 * 6371000 * Math.asin(Math.sqrt(h));
 }
 
-async function embed(pdf: PDFDocument, bytes: Uint8Array): Promise<PDFImage | null> {
+export async function embed(pdf: PDFDocument, bytes: Uint8Array): Promise<PDFImage | null> {
   try {
     if (bytes[0] === 0x89 && bytes[1] === 0x50) return await pdf.embedPng(bytes);
     if (bytes[0] === 0xff && bytes[1] === 0xd8) return await pdf.embedJpg(bytes);
@@ -62,7 +63,7 @@ async function embed(pdf: PDFDocument, bytes: Uint8Array): Promise<PDFImage | nu
   return null;
 }
 
-async function download(supabase: SupabaseClient, bucket: string, path: string | null | undefined) {
+export async function download(supabase: SupabaseClient, bucket: string, path: string | null | undefined) {
   if (!path) return null;
   const { data } = await supabase.storage.from(bucket).download(path);
   return data ? new Uint8Array(await data.arrayBuffer()) : null;
@@ -129,14 +130,17 @@ export async function buildTmPdf(supabase: SupabaseClient, ticketId: string): Pr
     y -= lines.length * 14 + 2;
   };
 
-  // Header
+  // Header: "<company> x Construction Concierge", logo above it when there is one
   const companyName = co?.name ?? "";
+  const settings = await loadDocSettings(supabase, t.company_id);
+  const top = y;
   if (logo) {
-    const s = Math.min(150 / logo.width, 44 / logo.height);
-    page.drawImage(logo, { x: M, y: y - logo.height * s, width: logo.width * s, height: logo.height * s });
-  } else {
-    page.drawText(clean(companyName), { x: M, y: y - 18, size: 16, font: bold, color: INK });
+    const k = Math.min(130 / logo.width, 30 / logo.height);
+    page.drawImage(logo, { x: M, y: top - logo.height * k + 8, width: logo.width * k, height: logo.height * k });
   }
+  const brandY = top - (logo ? 34 : 16);
+  page.drawText(clean(coBrand(co?.name)), { x: M, y: brandY, size: 11.5, font: bold, color: INK });
+  if (settings.contact) page.drawText(clean(settings.contact), { x: M, y: brandY - 12, size: 8.5, font, color: MUTED });
   page.drawText("T&M TICKET", { x: W - M - bold.widthOfTextAtSize("T&M TICKET", 18), y: y - 18, size: 18, font: bold, color: INK });
   const sub = `${ticketNo}  ·  ${new Date(`${t.ticket_date}T12:00:00`).toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" })}`;
   page.drawText(clean(sub), { x: W - M - font.widthOfTextAtSize(clean(sub), 10), y: y - 34, size: 10, font, color: MUTED });
@@ -144,7 +148,6 @@ export async function buildTmPdf(supabase: SupabaseClient, ticketId: string): Pr
   page.drawRectangle({ x: M, y, width: W - M * 2, height: 2, color: ACCENT });
 
   section("Job");
-  if (logo && companyName) row("Contractor", companyName);
   row("Job", j ? `${j.job_number} · ${j.name}` : "-");
   if (j?.address) row("Site address", j.address);
   if ((client as { name: string } | null)?.name) row("Client", (client as { name: string }).name);
@@ -197,6 +200,15 @@ export async function buildTmPdf(supabase: SupabaseClient, ticketId: string): Pr
   if (signedAt) page.drawText(clean(signedAt), { x: M + 280, y: y - 36, size: 10, font, color: MUTED });
   y -= 112;
 
+  if (settings.terms) {
+    section("Terms");
+    for (const l of wrap(settings.terms, font, 9, W - M * 2)) {
+      need(13);
+      text(l, M, 9, font, MUTED);
+      y -= 13;
+    }
+  }
+
   // Location
   section("Location (GPS when the ticket was saved)", 100);
   if (t.gps_lat != null && t.gps_lon != null) {
@@ -248,7 +260,7 @@ export async function buildTmPdf(supabase: SupabaseClient, ticketId: string): Pr
   // Footer on every page
   const pages = pdf.getPages();
   pages.forEach((p, i) => {
-    const f = clean(`${companyName ? `${companyName}  ·  ` : ""}${ticketNo}  ·  Construction Concierge  ·  Page ${i + 1} of ${pages.length}`);
+    const f = clean(`${coBrand(companyName)}  ·  ${ticketNo}  ·  Page ${i + 1} of ${pages.length}`);
     p.drawText(f, { x: M, y: 26, size: 8, font, color: MUTED });
   });
 

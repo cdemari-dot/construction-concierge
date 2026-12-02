@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { LogoUpload } from "@/components/ui/LogoUpload";
+import { coBrand, loadDocSettings } from "@/lib/docSettings";
 import type { TimeEntry, TmLine, TmTicket } from "@/lib/types/database";
 
 const TZ = "America/Toronto";
@@ -57,6 +58,7 @@ export default async function TmSheetPage({ params }: { params: Promise<{ ticket
   const first = crew[0]?.clock_in_at;
   const last = done.reduce<string | null>((m, e) => (!m || e.clock_out_at! > m ? e.clock_out_at : m), null);
 
+  const docs = await loadDocSettings(supabase, ticket.company_id);
   const [logo, sig, photos] = await Promise.all([
     co?.logo_path ? supabase.storage.from("company-logos").createSignedUrl(co.logo_path, 3600).then((r) => r.data?.signedUrl ?? null) : Promise.resolve(null),
     ticket.super_signature_path ? supabase.storage.from("signatures").createSignedUrl(ticket.super_signature_path, 3600).then((r) => r.data?.signedUrl ?? null) : Promise.resolve(null),
@@ -120,14 +122,13 @@ export default async function TmSheetPage({ params }: { params: Promise<{ ticket
       <article className="tm-sheet">
         <header className="tm-letterhead">
           <div className="tm-brand">
-            {logo ? (
+            {logo && (
               // Signed URL from private storage, not a static asset.
               // eslint-disable-next-line @next/next/no-img-element
               <img className="tm-logo" src={logo} alt={co?.name ?? "Company logo"} />
-            ) : (
-              <div className="tm-wordmark">{co?.name ?? "Contractor"}</div>
             )}
-            <span className="tm-cc-text">Construction Concierge</span>
+            <div className="tm-wordmark">{coBrand(co?.name)}</div>
+            {docs.contact && <span className="tm-cc-text">{docs.contact}</span>}
           </div>
           <div className="tm-ref">
             <div className="tm-no">{ticketNo}</div>
@@ -246,6 +247,7 @@ export default async function TmSheetPage({ params }: { params: Promise<{ ticket
           </div>
         </section>
 
+        {docs.terms && <p className="tm-muted" style={{ whiteSpace: "pre-wrap" }}>{docs.terms}</p>}
         <footer className="tm-foot">
           <span>
             {co?.name} · {ticketNo} · Ref {ticket.id.slice(0, 8).toUpperCase()}
