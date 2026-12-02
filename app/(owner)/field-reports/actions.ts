@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import type { TmTicketStatus } from "@/lib/types/database";
 import { buildTmPdf } from "@/lib/tmPdf";
+import { buildIncidentPdf } from "@/lib/incidentPdf";
 import { coBrand } from "@/lib/docSettings";
 
 export async function closeIncident(id: string) {
@@ -169,4 +170,43 @@ export async function setCompanyLogo(path: string) {
   const { error } = await supabase.from("companies").update({ logo_path: path }).eq("id", user.profile.company_id);
   if (error) throw new Error(error.message);
   revalidatePath("/field-reports");
+}
+
+// Emails the full incident report PDF. Owner/PM only; they are CC'd and set as Reply-To.
+// Returns the message rather than throwing, so the real reason shows in production.
+export async function emailIncident(id: string, to: string): Promise<{ message: string }> {
+  try {
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) return { message: "Email is not set up yet (RESEND_API_KEY missing)." };
+    const user = await getCurrentUser();
+    if (!user || (user.profile.role !== "owner" && user.profile.role !== "pm")) return { message: "Only the owner or a PM can email incident reports." };
+    const address = to.trim();
+    if (!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(address)) return { message: "Enter one valid email address." };
+
+    const supabase = await createClient();
+    const [pdf, { data: company }, { data: me }] = await Promise.all([
+      buildIncidentPdf(supabase, id),
+      supabase.from("companies").select("name").eq("id", user.profile.company_id).single(),
+      supabase.from("profiles").select("email").eq("id", user.profile.id).maybeSingle(),
+    ]);
+    const brand = coBrand(company?.name);
+    const myEmail = (me as { email: string | null } | null)?.email ?? undefined;
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: process.env.EMAIL_FROM || "Construction Concierge <hello@constructionconcierge.ai>",
+        to: [address],
+        cc: myEmail && myEmail.toLowerCase() !== address.toLowerCase() ? [myEmail] : undefined,
+        reply_to: myEmail,
+        subject: `Incident report — ${brand}`,
+        html: `<p style="font-family:Arial,sans-serif">The incident report from ${esc(brand)} is attached as a PDF. It is confidential.</p>`,
+        attachments: [{ filename: pdf.filename, content: Buffer.from(pdf.bytes).toString("base64") }],
+      }),
+    });
+    if (!res.ok) return { message: `Not sent (${res.status}): ${(await res.text()).slice(0, 200)}` };
+    return { message: `Sent to ${address}.` };
+  } catch (e) {
+    return { message: `Not sent: ${e instanceof Error ? e.message : "unknown error"}` };
+  }
 }

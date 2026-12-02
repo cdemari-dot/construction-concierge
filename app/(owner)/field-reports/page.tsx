@@ -4,6 +4,8 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SetupBanner } from "@/components/ui/SetupBanner";
 import { Tag } from "@/components/ui/Tag";
 import { ReportButton } from "@/components/dashboard/ReportButton";
+import { EmailIncidentButton } from "@/components/dashboard/EmailIncidentButton";
+import { getCurrentUser } from "@/lib/auth/session";
 import { closeIncident, resendTmTicket, extraToChangeOrder, setTmStatus } from "./actions";
 import { fmt } from "@/lib/format";
 import type { DailyLog, Extra, IncidentReport, Job, Profile, TmTicket } from "@/lib/types/database";
@@ -21,6 +23,9 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
   if (!isSupabaseConfigured) return <SetupBanner />;
   const tab = (await searchParams).tab ?? "incidents";
   const supabase = await createClient();
+  const me = await getCurrentUser();
+  const { data: mine } = me ? await supabase.from("profiles").select("email").eq("id", me.profile.id).maybeSingle() : { data: null };
+  const myEmail = (mine as { email: string | null } | null)?.email ?? "";
 
   const [{ data: jobs }, { data: people }] = await Promise.all([
     supabase.from("jobs").select("id, job_number"),
@@ -54,6 +59,7 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
           <a className="cc-btn ghost sm" href={`/api/incident-pdf/${r.id}`} target="_blank" rel="noopener">
             Full report (PDF)
           </a>
+          <EmailIncidentButton id={r.id} defaultTo={myEmail} />
           {r.status === "open" && <ReportButton label="Mark closed" run={closeIncident.bind(null, r.id)} />}
         </div>
       </div>
