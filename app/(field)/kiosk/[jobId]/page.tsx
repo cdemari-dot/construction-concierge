@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SetupBanner } from "@/components/ui/SetupBanner";
@@ -19,6 +19,7 @@ export default async function KioskPage({ params }: { params: Promise<{ jobId: s
   if (!job) notFound();
 
   const user = await getCurrentUser();
+  if (user?.profile.role === "foreman") redirect("/m"); // a foreman login never lands on the punch screen
   const talks = await ensureTodayTalks(supabase, [{ id: jobId, company_id: (job as Job).company_id }], user?.profile.id ?? "");
 
   const j = job as Job;

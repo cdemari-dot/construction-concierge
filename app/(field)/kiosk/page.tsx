@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SetupBanner } from "@/components/ui/SetupBanner";
@@ -10,13 +11,15 @@ import type { Job } from "@/lib/types/database";
 // Crew Punch start screen: pick this iPad's site once; it opens straight to the PIN pad after that.
 export default async function KioskHome() {
   if (!isSupabaseConfigured) return <SetupBanner />;
+  const me = await getCurrentUser();
+  if (me?.profile.role === "foreman") redirect("/m"); // a foreman login never lands on the punch screen
   const supabase = await createClient();
   const { data } = await supabase.from("jobs").select("*").eq("status", "active").order("job_number");
   const jobs = (data ?? []) as Job[];
 
   return (
     <div style={{ maxWidth: 480, margin: "40px auto" }}>
-      <ForemanAppLink role={(await getCurrentUser())?.profile.role} />
+      <ForemanAppLink role={me?.profile.role} />
       <KioskAutoOpen validJobIds={jobs.map((j) => j.id)} />
       <div className="display" style={{ fontSize: 26, marginBottom: 4 }}>
         Crew Punch
