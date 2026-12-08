@@ -11,7 +11,7 @@ export function FieldSignOut() {
       onClick={async () => {
         if (!window.confirm("Sign out of this device?")) return;
         try {
-          await createClient().auth.signOut();
+          await createClient().auth.signOut({ scope: "local" });
         } finally {
           window.location.href = "/login";
         }

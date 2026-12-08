@@ -75,7 +75,7 @@ function AcceptInvite() {
             className="site-btn primary lg"
             type="button"
             onClick={async () => {
-              await createClient().auth.signOut();
+              await createClient().auth.signOut({ scope: "local" });
               router.push("/login");
               router.refresh();
             }}
