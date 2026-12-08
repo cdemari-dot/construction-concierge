@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { StatCard } from "@/components/ui/StatCard";
 import { Tag } from "@/components/ui/Tag";
+import { AddCompanyForm } from "@/components/dashboard/AddCompanyForm";
 import { AccessButtons } from "@/components/dashboard/AccessButtons";
 
 export const dynamic = "force-dynamic";
@@ -76,6 +77,11 @@ export default async function AdminPage() {
         <StatCard index={3} label="Logins with no company" value={String(unlinked.length)} color={unlinked.length ? "red" : "lime"} hint={unlinked.length ? "check these" : "none"} />
         <StatCard index={4} label="Never signed in" value={String(neverSignedIn.length)} color={neverSignedIn.length ? "amber" : "lime"} />
       </div>
+
+      <section className="cc-card cc-in" style={{ marginBottom: 16 }}>
+        <h3 style={h3}>Add a new customer</h3>
+        <AddCompanyForm />
+      </section>
 
       <section className="cc-card cc-in" style={{ marginBottom: 16, overflowX: "auto" }}>
         <h3 style={h3}>Companies</h3>
