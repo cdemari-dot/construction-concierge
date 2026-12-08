@@ -130,10 +130,37 @@ export async function cancelInvite(profileId: string) {
   const user = await getCurrentUser();
   if (!user) throw new Error("Not signed in");
   const supabase = await createClient();
-  const { data: p } = await supabase.from("profiles").select("auth_user_id, email").eq("id", profileId).maybeSingle();
+  const { data: p } = await supabase.from("profiles").select("auth_user_id, email, pin_hash").eq("id", profileId).maybeSingle();
   if (!p) throw new Error("Invite not found");
   if (p.auth_user_id) throw new Error("This person already has a login. Deactivate them instead.");
-  const { error } = await supabase.from("profiles").delete().eq("id", profileId);
+  // Someone with a PIN is an existing crew member: only withdraw the email, never delete their record.
+  const { error } = p.pin_hash
+    ? await supabase.from("profiles").update({ email: null }).eq("id", profileId)
+    : await supabase.from("profiles").delete().eq("id", profileId);
   if (error) throw new Error(`Could not cancel the invite: ${error.message}`);
   revalidatePath("/team");
+}
+
+// Attaches an email to an existing foreman. When that email signs up at /accept-invite, the database
+// links the new login to this same record, so their PIN and hours stay with them.
+export async function givePhoneLogin(profileId: string, rawEmail: string): Promise<{ error?: string }> {
+  const user = await getCurrentUser();
+  if (!user || (user.profile.role !== "owner" && user.profile.role !== "pm")) return { error: "Only the owner or a PM can do this." };
+  const email = rawEmail.trim().toLowerCase();
+  if (!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(email)) return { error: "Enter a valid email." };
+  const supabase = await createClient();
+  const { data: others } = await supabase.from("profiles").select("full_name, email").not("email", "is", null);
+  const taken = (others ?? []).find((o) => String(o.email).toLowerCase() === email);
+  if (taken) return { error: `That email is already used by ${taken.full_name}.` };
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({ email })
+    .eq("id", profileId)
+    .eq("role", "foreman")
+    .is("auth_user_id", null)
+    .select("id");
+  if (error) return { error: error.message };
+  if (!data?.length) return { error: "That person already has a login or is not a foreman." };
+  revalidatePath("/team");
+  return {};
 }

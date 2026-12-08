@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { GivePhoneLogin } from "./GivePhoneLogin";
 import { addCrewMember, cancelInvite, changeWorkerPin, resetKioskCode, deactivateCrewMember, inviteTeamMember, setPayRate } from "@/app/(owner)/team/actions";
 import type { Profile } from "@/lib/types/database";
 
@@ -132,6 +133,9 @@ export function CrewRow({ profile, isSelf, rate }: { profile: Profile; isSelf: b
         </span>
         <div style={{ color: "var(--mute)", fontSize: 11.5 }}>
           {profile.email ?? profile.phone ?? "no email or phone on file"}
+          {profile.role === "foreman" && profile.email && !profile.auth_user_id && (
+            <div>Waiting: they open constructionconcierge.ai/accept-invite with this email and set a password.</div>
+          )}
         </div>
       </div>
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -215,12 +219,13 @@ export function CrewRow({ profile, isSelf, rate }: { profile: Profile; isSelf: b
             </button>
           </>
         )}
+        {profile.role === "foreman" && profile.status === "active" && !profile.email && !profile.auth_user_id && <GivePhoneLogin profileId={profile.id} />}
         {profile.email && !profile.auth_user_id && !isSelf && (
           <button
             className="cc-btn ghost sm"
             disabled={pending}
             onClick={() => {
-              if (!window.confirm(`Cancel the invite for ${profile.email}? They won't be able to sign up.`)) return;
+              if (!window.confirm(`Cancel the invite for ${profile.email}? They won't be able to sign up. An existing crew member keeps their PIN and hours.`)) return;
               startTransition(async () => {
                 setError(null);
                 try {
