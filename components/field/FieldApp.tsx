@@ -45,7 +45,7 @@ export function FieldApp({
 
   return (
     <div className="fa-wrap">
-      {tab === "today" && <TodayView firstName={firstName} week={week} onOpenSite={(id) => { setJobId(id); setTab("log"); }} onGo={(t) => setTab(t)} />}
+      {tab === "today" && <TodayView me={currentProfileId} firstName={firstName} week={week} onOpenSite={(id) => { setJobId(id); setTab("log"); }} onGo={(t) => setTab(t)} />}
 
       {tab !== "today" && !job && (
         <div style={{ textAlign: "center", paddingTop: 40 }}>

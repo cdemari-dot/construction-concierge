@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { FieldWeek, SiteDay } from "@/lib/fieldWeek";
 import { fetchJobWeather, type JobWeather } from "@/lib/weather";
 import { Icon } from "./Icon";
+import { ManualPunch } from "./ManualPunch";
 import { AllocationCard } from "./AllocationCard";
 import { createClient } from "@/lib/supabase/client";
 
@@ -30,7 +31,7 @@ function torontoMinutes(d: Date): number {
 }
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit", timeZone: "America/Toronto" });
 
-export function TodayView({ firstName, week, onOpenSite, onGo }: { firstName: string; week: FieldWeek; onOpenSite: (jobId: string) => void; onGo: (tab: "tm") => void }) {
+export function TodayView({ me, firstName, week, onOpenSite, onGo }: { me: string; firstName: string; week: FieldWeek; onOpenSite: (jobId: string) => void; onGo: (tab: "tm") => void }) {
   const todayIdx = Math.max(0, week.days.findIndex((d) => d.date === week.today));
   const [di, setDi] = useState(todayIdx);
   const [si, setSi] = useState(0);
@@ -134,6 +135,8 @@ export function TodayView({ firstName, week, onOpenSite, onGo }: { firstName: st
           </button>
         );
       })}
+
+      <ManualPunch supabase={sb} sites={week.visibleJobs} me={me} preferredSite={site?.jobId} />
 
       {/* Budgets show for every job this person has, scheduled that day or not (jobs with no budget show nothing). */}
       {[...week.visibleJobs]
