@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { setCompanyAccess } from "@/app/(owner)/admin/actions";
+import { setCompanyAccess } from "@/app/admin/actions";
 
 type Status = "active" | "paused" | "cancelled";
 

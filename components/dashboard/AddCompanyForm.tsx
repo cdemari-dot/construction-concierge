@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { addCompany } from "@/app/(owner)/admin/create";
+import { addCompany } from "@/app/admin/create";
 
 const input: React.CSSProperties = { padding: "8px 10px", borderRadius: 10, border: "1px solid var(--line2)", background: "transparent", color: "inherit", minWidth: 200, flex: 1 };
 
