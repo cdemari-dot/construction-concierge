@@ -46,7 +46,9 @@ export async function proxy(request: NextRequest) {
 
   if (!user) {
     if (!isPublic && pathname !== "/") {
-      const login = redirectTo(request, "/login");
+      const field = /^\/(m|kiosk)(\/[A-Za-z0-9-]*)?$/.test(pathname);
+      // The destination rides in the address too, for browsers that drop the cookie (home screen apps, scanners).
+      const login = field ? NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(pathname)}`, request.url)) : redirectTo(request, "/login");
       // Remember which field app they were opening, so signing in takes them there and not to the dashboard.
       if (/^\/(m|kiosk|admin)(\/|$)/.test(pathname)) login.cookies.set("cc-next", pathname, { path: "/", maxAge: 600, sameSite: "lax" });
       return login;
@@ -71,7 +73,12 @@ export async function proxy(request: NextRequest) {
 
   if (!profile) return redirectTo(request, "/onboarding");
 
-  if (isPublic) return redirectTo(request, homeFor((profile as { role: UserRole }).role));
+  if (isPublic) {
+    // Already signed in and headed for a field app: go there, not to the role's home.
+    const next = request.nextUrl.searchParams.get("next") ?? "";
+    if (/^\/(m|kiosk)(\/[A-Za-z0-9-]*)?$/.test(next)) return NextResponse.redirect(new URL(next, request.url));
+    return redirectTo(request, homeFor((profile as { role: UserRole }).role));
+  }
 
   return response;
 }
