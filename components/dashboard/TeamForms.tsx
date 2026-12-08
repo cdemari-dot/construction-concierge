@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { GivePhoneLogin } from "./GivePhoneLogin";
-import { addCrewMember, cancelInvite, changeWorkerPin, resetKioskCode, deactivateCrewMember, inviteTeamMember, setPayRate } from "@/app/(owner)/team/actions";
+import { addCrewMember, cancelInvite, changeWorkerPin, resetKioskCode, deactivateCrewMember, reactivateCrewMember, inviteTeamMember, setPayRate } from "@/app/(owner)/team/actions";
 import type { Profile } from "@/lib/types/database";
 
 const inputStyle: React.CSSProperties = {
@@ -238,6 +238,11 @@ export function CrewRow({ profile, isSelf, rate }: { profile: Profile; isSelf: b
             type="button"
           >
             Cancel invite
+          </button>
+        )}
+        {profile.status === "inactive" && (
+          <button className="cc-btn sm" disabled={pending} type="button" onClick={() => startTransition(() => reactivateCrewMember(profile.id))}>
+            Reactivate
           </button>
         )}
         {profile.status === "active" && !isSelf && (

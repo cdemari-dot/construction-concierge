@@ -109,6 +109,13 @@ export async function deactivateCrewMember(profileId: string) {
   revalidatePath("/team");
 }
 
+export async function reactivateCrewMember(profileId: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("profiles").update({ status: "active" }).eq("id", profileId);
+  if (error) throw new Error(error.message);
+  revalidatePath("/team");
+}
+
 // Loaded cost per hour (wage plus payroll burden). Owner/PM only — enforced
 // by RLS on pay_rates, not just by this app.
 export async function setPayRate(profileId: string, rate: number) {
