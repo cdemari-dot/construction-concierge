@@ -45,6 +45,7 @@ const h3: React.CSSProperties = { fontSize: 11.5, letterSpacing: 1.6, textTransf
 // admin_overview(), which only answers for emails listed in platform_admins (migration 0021).
 export default async function AdminPage() {
   const supabase = await createClient();
+  if (!(await supabase.auth.getUser()).data.user) return null; // the layout shows the admin sign-in
   const { data, error } = await supabase.rpc("admin_overview");
   if (error) {
     if (/not authorized/i.test(error.message)) notFound();

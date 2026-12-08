@@ -1,15 +1,21 @@
 import Image from "next/image";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { SignOutButton } from "@/components/dashboard/SignOutButton";
+import { AdminLogin } from "@/components/dashboard/AdminLogin";
+import { AdminSignOut } from "@/components/dashboard/AdminSignOut";
 import { HubFX } from "@/components/ui/HubFX";
 
 // The platform admin stands on its own: no company dashboard around it. Who may see the data is
-// decided by the database (platform_admins), so this layout only requires a signed-in session.
+// decided by the database (platform_admins), and signed-out visitors get the admin's own sign-in here.
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
-  if (!data.user) redirect("/login");
+  if (!data.user) {
+    return (
+      <div className="hub" style={{ minHeight: "100vh", padding: 16 }}>
+        <AdminLogin />
+      </div>
+    );
+  }
 
   return (
     <div className="hub" style={{ minHeight: "100vh", padding: 16 }}>
@@ -20,9 +26,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <Image src="/brand/logo-mark.png" alt="" width={32} height={32} />
             <b>Construction Concierge</b>
           </div>
-          <div style={{ width: 120 }}>
-            <SignOutButton />
-          </div>
+          <AdminSignOut />
         </header>
         <main>{children}</main>
       </div>
