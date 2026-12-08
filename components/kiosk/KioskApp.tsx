@@ -322,6 +322,7 @@ export function KioskApp({ job, toolboxTalk }: { job: KioskJob; toolboxTalk: Kio
 
       {step === "injury-q" && (
         <InjuryQuestionStep
+          onBack={resetAll}
           onAnswer={(hurt) => {
             setInjury(hurt);
             setStep(hurt ? "injury-form" : "report");
@@ -331,6 +332,10 @@ export function KioskApp({ job, toolboxTalk }: { job: KioskJob; toolboxTalk: Kio
 
       {step === "injury-form" && (
         <InjuryFormStep
+          onBack={() => {
+            setInjury(false);
+            setStep("injury-q");
+          }}
           onSubmit={async (data) => {
             try {
               await submitIncidentReport({ incident_type: "Injury", description: data.description, first_aid_given: data.firstAidGiven, needs_medical: data.needsMedical });
@@ -344,6 +349,8 @@ export function KioskApp({ job, toolboxTalk }: { job: KioskJob; toolboxTalk: Kio
 
       {step === "report" && (
         <ReportStep
+          // Not offered once an injury report has been saved, so it can't be filed twice.
+          onBack={injury ? undefined : () => setStep("injury-q")}
           onSubmit={async (data) => {
             try {
               if (data.category !== "Nothing to report") {

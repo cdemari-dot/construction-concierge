@@ -4,7 +4,7 @@ import { useState } from "react";
 import { REPORT_CATEGORIES } from "@/lib/kiosk/constants";
 
 
-export function InjuryQuestionStep({ onAnswer }: { onAnswer: (hurt: boolean) => void }) {
+export function InjuryQuestionStep({ onAnswer, onBack }: { onAnswer: (hurt: boolean) => void; onBack: () => void }) {
   return (
     <div style={{ textAlign: "center" }}>
       <div className="display fa-title" style={{ margin: "6px 0 18px" }}>
@@ -19,14 +19,19 @@ export function InjuryQuestionStep({ onAnswer }: { onAnswer: (hurt: boolean) => 
         </button>
       </div>
       <div style={{ fontSize: 13, color: "var(--mute)", marginTop: 14 }}>This is just for our records. It is not a WSIB filing.</div>
+      <button type="button" className="fa-btn quiet" onClick={onBack}>
+        ← Back
+      </button>
     </div>
   );
 }
 
 export function InjuryFormStep({
   onSubmit,
+  onBack,
 }: {
   onSubmit: (data: { description: string; firstAidGiven: boolean; needsMedical: boolean }) => void;
+  onBack: () => void;
 }) {
   const [description, setDescription] = useState("");
   const [firstAidGiven, setFirstAidGiven] = useState(false);
@@ -59,11 +64,14 @@ export function InjuryFormStep({
       >
         Save to record
       </button>
+      <button type="button" className="fa-btn quiet" onClick={onBack}>
+        ← Back
+      </button>
     </div>
   );
 }
 
-export function ReportStep({ onSubmit }: { onSubmit: (data: { category: string; details: string }) => void }) {
+export function ReportStep({ onSubmit, onBack }: { onSubmit: (data: { category: string; details: string }) => void; onBack?: () => void }) {
   const [category, setCategory] = useState(REPORT_CATEGORIES[0]);
   const [details, setDetails] = useState("");
 
@@ -83,6 +91,11 @@ export function ReportStep({ onSubmit }: { onSubmit: (data: { category: string; 
       <button className="fa-btn stop" onClick={() => onSubmit({ category, details })} type="button">
         Clock out
       </button>
+      {onBack && (
+        <button type="button" className="fa-btn quiet" onClick={onBack}>
+          ← Back
+        </button>
+      )}
     </div>
   );
 }
