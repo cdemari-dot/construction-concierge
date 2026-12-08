@@ -25,7 +25,11 @@ export default function LoginPage() {
       setError(error.message);
       return;
     }
-    router.push("/");
+    // Set by the proxy when someone opened a field app while signed out. Only our own field paths are accepted.
+    const next = document.cookie.match(/(?:^|; )cc-next=([^;]+)/)?.[1];
+    const path = next ? decodeURIComponent(next) : "";
+    document.cookie = "cc-next=; path=/; max-age=0";
+    router.push(/^\/(m|kiosk)(\/[A-Za-z0-9-]*)?$/.test(path) ? path : "/");
     router.refresh();
   }
 
