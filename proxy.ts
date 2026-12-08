@@ -46,7 +46,7 @@ export async function proxy(request: NextRequest) {
     if (!isPublic && pathname !== "/") {
       const login = redirectTo(request, "/login");
       // Remember which field app they were opening, so signing in takes them there and not to the dashboard.
-      if (/^\/(m|kiosk)(\/|$)/.test(pathname)) login.cookies.set("cc-next", pathname, { path: "/", maxAge: 600, sameSite: "lax" });
+      if (/^\/(m|kiosk|admin)(\/|$)/.test(pathname)) login.cookies.set("cc-next", pathname, { path: "/", maxAge: 600, sameSite: "lax" });
       return login;
     }
     return response;

@@ -29,7 +29,7 @@ export default function LoginPage() {
     const next = document.cookie.match(/(?:^|; )cc-next=([^;]+)/)?.[1];
     const path = next ? decodeURIComponent(next) : "";
     document.cookie = "cc-next=; path=/; max-age=0";
-    router.push(/^\/(m|kiosk)(\/[A-Za-z0-9-]*)?$/.test(path) ? path : "/");
+    router.push(/^\/(m|kiosk|admin)(\/[A-Za-z0-9-]*)?$/.test(path) ? path : "/");
     router.refresh();
   }
 
