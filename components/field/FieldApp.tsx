@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { KioskApp } from "@/components/kiosk/KioskApp";
 import { ExtraForm } from "./ExtraForm";
 import { TmTicketForm } from "./TmTicketForm";
 import { IncidentForm } from "./IncidentForm";
@@ -26,27 +25,18 @@ const TABS: { key: string; icon: IconName; label: string }[] = [
   { key: "extras", icon: "plus", label: "Extras" },
   { key: "tm", icon: "receipt", label: "T&M" },
   { key: "incident", icon: "alert", label: "Incident" },
-  { key: "clock", icon: "clock", label: "Clock" },
 ];
-type Tab = "today" | "clock" | "log" | "extras" | "tm" | "incident";
-
-interface FieldToolboxTalk {
-  id: string;
-  title: string;
-  body: string;
-}
+type Tab = "today" | "log" | "extras" | "tm" | "incident";
 
 export function FieldApp({
   jobs,
   currentProfileId,
   firstName,
-  toolboxTalksByJob,
   week,
 }: {
   jobs: FieldJob[];
   currentProfileId: string;
   firstName: string;
-  toolboxTalksByJob: Record<string, FieldToolboxTalk | null>;
   week: FieldWeek;
 }) {
   const [tab, setTab] = useState<Tab>("today");
@@ -74,7 +64,6 @@ export function FieldApp({
         </select>
       )}
 
-      {tab === "clock" && job && <KioskApp job={job} toolboxTalk={toolboxTalksByJob[job.id] ?? null} />}
       {tab === "log" && job && <DailyLogForm key={job.id} companyId={job.company_id} jobId={job.id} foremanId={currentProfileId} lat={job.geofence_lat} lon={job.geofence_lon} />}
       {tab === "extras" && job && <ExtraForm key={job.id} companyId={job.company_id} jobId={job.id} reportedBy={currentProfileId} />}
       {tab === "tm" && job && <TmTicketForm key={job.id} companyId={job.company_id} jobId={job.id} createdBy={currentProfileId} />}

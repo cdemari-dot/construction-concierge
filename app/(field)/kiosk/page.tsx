@@ -4,7 +4,6 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SetupBanner } from "@/components/ui/SetupBanner";
 import { KioskAutoOpen } from "@/components/kiosk/KioskSiteMemory";
-import { ForemanAppLink } from "@/components/kiosk/ForemanAppLink";
 import { getCurrentUser } from "@/lib/auth/session";
 import type { Job } from "@/lib/types/database";
 
@@ -19,7 +18,6 @@ export default async function KioskHome() {
 
   return (
     <div style={{ maxWidth: 480, margin: "40px auto" }}>
-      <ForemanAppLink role={me?.profile.role} />
       <KioskAutoOpen validJobIds={jobs.map((j) => j.id)} />
       <div className="display" style={{ fontSize: 26, marginBottom: 4 }}>
         Crew Punch

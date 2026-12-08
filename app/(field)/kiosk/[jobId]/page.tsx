@@ -6,7 +6,6 @@ import { KioskApp } from "@/components/kiosk/KioskApp";
 import type { Job } from "@/lib/types/database";
 import { ensureTodayTalks } from "@/lib/toolbox";
 import { RememberKioskSite, ForgetKioskSite } from "@/components/kiosk/KioskSiteMemory";
-import { ForemanAppLink } from "@/components/kiosk/ForemanAppLink";
 import { getCurrentUser } from "@/lib/auth/session";
 
 export default async function KioskPage({ params }: { params: Promise<{ jobId: string }> }) {
@@ -32,7 +31,6 @@ export default async function KioskPage({ params }: { params: Promise<{ jobId: s
           <span className="cc-dot" /> {j.job_number} · {j.name}
         </span>
       </div>
-      <ForemanAppLink role={user?.profile.role} />
       <KioskApp
         job={{
           id: j.id,

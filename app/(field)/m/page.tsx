@@ -3,7 +3,6 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SetupBanner } from "@/components/ui/SetupBanner";
 import { getCurrentUser } from "@/lib/auth/session";
 import { FieldApp } from "@/components/field/FieldApp";
-import { ensureTodayTalks } from "@/lib/toolbox";
 import { loadFieldWeek } from "@/lib/fieldWeek";
 
 // Some profiles store an email as the name; show "Chris", not "chris@demstos.com".
@@ -22,13 +21,6 @@ export default async function FieldMobilePage() {
   const week = await loadFieldWeek(supabase, user.profile);
   const jobList = week.visibleJobs;
 
-  // Talks for the clock tab: today's site talks (created only for sites with crew today).
-  const toolboxTalksByJob = await ensureTodayTalks(
-    supabase,
-    jobList.filter((j) => week.days.some((d) => d.date === week.today && d.sites.some((s) => s.jobId === j.id))),
-    user.profile.id,
-  );
-
   return (
     <div>
       <FieldApp
@@ -43,7 +35,6 @@ export default async function FieldMobilePage() {
         }))}
         currentProfileId={user.profile.id}
         firstName={friendlyFirstName(user.profile.full_name)}
-        toolboxTalksByJob={toolboxTalksByJob}
         week={week}
       />
     </div>
