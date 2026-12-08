@@ -35,7 +35,7 @@ function Meter({ label, used, total, unit }: { label: string; used: number; tota
 }
 
 // The foreman sees only what the owner allocated to them, never the real budget.
-export function AllocationCard({ supabase, jobId }: { supabase: SupabaseClient; jobId: string }) {
+export function AllocationCard({ supabase, jobId, title }: { supabase: SupabaseClient; jobId: string; title?: string }) {
   const [a, setA] = useState<Alloc | null>(null);
 
   useEffect(() => {
@@ -51,7 +51,7 @@ export function AllocationCard({ supabase, jobId }: { supabase: SupabaseClient; 
   if (!a || (a.hours_allocated == null && a.bins_allocated == null)) return null;
   return (
     <div className="cc-card cc-in" style={{ marginBottom: 14 }}>
-      <div style={{ fontSize: 11, letterSpacing: 1.4, textTransform: "uppercase", color: "var(--mute)", marginBottom: 10 }}>Your allocation</div>
+      <div style={{ fontSize: 11, letterSpacing: 1.4, textTransform: "uppercase", color: "var(--mute)", marginBottom: 10 }}>{title ? `Your allocation · ${title}` : "Your allocation"}</div>
       {a.hours_allocated != null && <Meter label="Hours" used={a.hours_used} total={a.hours_allocated} unit="hrs" />}
       {a.bins_allocated != null && <Meter label="Bins" used={a.bins_used} total={a.bins_allocated} unit="bins" />}
     </div>

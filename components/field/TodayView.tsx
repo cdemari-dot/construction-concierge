@@ -135,7 +135,12 @@ export function TodayView({ firstName, week, onOpenSite, onGo }: { firstName: st
         );
       })}
 
-      {site && <AllocationCard key={`alloc${site.jobId}`} supabase={sb} jobId={site.jobId} />}
+      {/* Budgets show for every job this person has, scheduled that day or not (jobs with no budget show nothing). */}
+      {[...week.visibleJobs]
+        .sort((a, b) => Number(b.id === site?.jobId) - Number(a.id === site?.jobId))
+        .map((j) => (
+          <AllocationCard key={`alloc${j.id}`} supabase={sb} jobId={j.id} title={`${j.job_number} · ${j.name}`} />
+        ))}
 
       {site && (
         <div className="cc-card cc-in" key={`${day.date}${site.jobId}`}>
