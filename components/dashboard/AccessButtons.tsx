@@ -16,7 +16,8 @@ export function AccessButtons({ companyId, name, status, isMine }: { companyId: 
     setError(null);
     start(async () => {
       try {
-        await setCompanyAccess(companyId, next);
+        const r = await setCompanyAccess(companyId, next);
+        if (r.error) setError(r.error);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Failed");
       }
