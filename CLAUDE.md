@@ -128,6 +128,8 @@ results. `?demo=1` on /finance and /scale shows labelled sample data (`lib/demo/
 **Owner rule (2026-12-08): keep them strictly separate.** The foreman app has tools only (no clock tab); Crew Punch only
 clocks people in and out on its own tablet (a foreman PIN punches like anyone else; no tools menu, no site board). Do not cross-link them.
 The foreman app has a manual punch card on Today (`components/field/ManualPunch.tsx`, migration 0029) for crew who missed the tablet.
+Crew sign-in is PIN-only (user rule): `/crew` is a PIN pad for foremen on a phone set up by QR from `/field`; the tablet is set up
+by its own QR (signs in the kiosk login). Needs SUPABASE_SERVICE_ROLE_KEY and migration 0030. Owner/PM still use email at `/login`.
 Both are installable web apps (own manifest in `public/*.webmanifest`, own name and scope, "Add to Home
 Screen") that talk straight to Supabase; neither depends on the other. **Field** (`/m`, `app/(field)/m/layout.tsx`;
 Owner/PM/Foreman only): `lib/fieldWeek.ts` builds today + the next 6 days from the scheduler. A Foreman sees only sites he leads

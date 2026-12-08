@@ -42,10 +42,13 @@ export async function proxy(request: NextRequest) {
   if (["/api/demo-request", "/privacy", "/terms", "/robots.txt", "/sitemap.xml"].includes(pathname) || pathname.startsWith("/opengraph-image")) return response;
   // The platform admin is separate from the company apps: it has its own sign-in and never redirects into them.
   if (pathname === "/admin") return response;
+  // The crew PIN page and its setup links work signed in or out.
+  if (pathname === "/crew" || pathname === "/crew/setup") return response;
   const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
 
   if (!user) {
     if (!isPublic && pathname !== "/") {
+      if (/^\/m(\/|$)/.test(pathname) && request.cookies.has("cc-device")) return redirectTo(request, "/crew");
       const field = /^\/(m|kiosk)(\/[A-Za-z0-9-]*)?$/.test(pathname);
       // The destination rides in the address too, for browsers that drop the cookie (home screen apps, scanners).
       const login = field ? NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(pathname)}`, request.url)) : redirectTo(request, "/login");

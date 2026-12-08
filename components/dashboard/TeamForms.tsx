@@ -132,7 +132,7 @@ export function CrewRow({ profile, isSelf, rate }: { profile: Profile; isSelf: b
           {profile.status === "inactive" ? " · inactive" : ""}
         </span>
         <div style={{ color: "var(--mute)", fontSize: 11.5 }}>
-          {profile.email ?? profile.phone ?? "no email or phone on file"}
+          {profile.email?.endsWith("@pin.constructionconcierge.ai") ? "Signs in with PIN" : profile.email ?? profile.phone ?? "no email or phone on file"}
           {profile.role === "foreman" && profile.email && !profile.auth_user_id && (
             <div>Waiting: they open constructionconcierge.ai/accept-invite with this email and set a password.</div>
           )}

@@ -9,6 +9,8 @@ export function PinPad({
   onBackspace,
   message,
   error,
+  title,
+  icon,
 }: {
   pin: string;
   onDigit: (n: number) => void;
@@ -16,15 +18,17 @@ export function PinPad({
   onBackspace: () => void;
   message?: string;
   error?: string | null;
+  title?: string;
+  icon?: "clock" | "home";
 }) {
   const key: React.CSSProperties = { height: 72, fontSize: 28, fontWeight: 600, borderRadius: 999 };
   return (
     <div style={{ textAlign: "center" }}>
       <div style={{ display: "grid", placeItems: "center", color: "var(--cyan)" }}>
-        <Icon name="clock" size={44} />
+        <Icon name={icon ?? "clock"} size={44} />
       </div>
       <div className="display" style={{ fontSize: 28, margin: "4px 0 4px" }}>
-        Clock in or out
+        {title ?? "Clock in or out"}
       </div>
       <div style={{ color: error ? "var(--red)" : "var(--mute)", minHeight: 24, fontSize: 15 }}>
         {error ?? (message || "Type your 4-digit PIN")}

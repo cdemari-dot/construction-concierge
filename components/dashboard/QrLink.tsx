@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 
-export function QrLink({ path, label, hint }: { path: string; label: string; hint?: string }) {
+export function QrLink({ path, label, hint, secret }: { path: string; label: string; hint?: string; secret?: boolean }) {
   const [copied, setCopied] = useState(false);
   // Built in the browser so it's right on any domain (localhost, the vercel.app preview, the real site).
   const url = typeof window === "undefined" ? path : `${window.location.origin}${path}`;
@@ -17,12 +17,14 @@ export function QrLink({ path, label, hint }: { path: string; label: string; hin
         <b>{label}</b>
         {hint && <div style={{ color: "var(--mute)", fontSize: 12, marginTop: 2 }}>{hint}</div>}
         <div className="mono" style={{ fontSize: 11, color: "var(--mute)", margin: "8px 0", wordBreak: "break-all" }}>
-          {path}
+          {secret ? "Setup code, valid 24 hours" : path}
         </div>
         <div style={{ display: "flex", gap: 8 }}>
-          <a className="cc-btn lime sm" href={path} target="_blank" rel="noopener noreferrer">
-            Open
-          </a>
+          {!secret && (
+            <a className="cc-btn lime sm" href={path} target="_blank" rel="noopener noreferrer">
+              Open
+            </a>
+          )}
           <button
             className="cc-btn ghost sm"
             type="button"

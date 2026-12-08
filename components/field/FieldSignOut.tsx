@@ -13,7 +13,8 @@ export function FieldSignOut() {
         try {
           await createClient().auth.signOut({ scope: "local" });
         } finally {
-          window.location.href = "/login";
+          // Foreman phones go back to the PIN pad; the tablet and office devices to the email login.
+          window.location.href = window.location.pathname.startsWith("/m") ? "/crew" : "/login";
         }
       }}
       style={{
