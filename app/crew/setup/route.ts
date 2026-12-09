@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { DEVICE_COOKIE, makeToken, readToken } from "@/lib/deviceToken";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { signInAs } from "@/lib/pinSession";
+import { loginEmailFor, signInAs } from "@/lib/pinSession";
 
 const YEAR = 365 * 24 * 3600;
 
@@ -16,6 +16,16 @@ export async function GET(request: NextRequest) {
     const res = go("/crew");
     res.cookies.set(DEVICE_COOKIE, makeToken(phone, "device", YEAR), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: YEAR });
     return res;
+  }
+
+  // A foreman's personal link: signs this phone in as them, then opens the Field app. No PIN, no email.
+  const fid = readToken(t, "foreman");
+  if (fid) {
+    const { data: f } = await createAdminClient().from("profiles").select("id,email,auth_user_id,role,status").eq("id", fid).maybeSingle();
+    if (!f || f.role !== "foreman" || f.status !== "active") return go("/crew?e=expired");
+    const l = await loginEmailFor(f);
+    if (!l.email) return go("/crew?e=failed");
+    return (await signInAs(l.email)) ? go("/crew?e=failed") : go("/m");
   }
 
   const tablet = readToken(t, "tablet");

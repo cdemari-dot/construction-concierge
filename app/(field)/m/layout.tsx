@@ -16,7 +16,7 @@ export default async function FieldAppLayout({ children }: { children: React.Rea
   // The punch-clock login (Worker role) belongs to the kiosk app, not the foreman app.
   if (isSupabaseConfigured) {
     const user = await getCurrentUser();
-    if (!user) redirect("/login");
+    if (!user) redirect("/crew");
     // Don't silently bounce a kiosk/punch login to the clock screen: say what is wrong and let them switch.
     if (user.profile.role === "kiosk" || user.profile.role === "worker") return <WrongLogin />;
   }

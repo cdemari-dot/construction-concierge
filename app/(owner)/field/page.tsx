@@ -15,6 +15,8 @@ export default async function FieldPage() {
   const company = supabaseServiceRoleKey && me && (me.profile.role === "owner" || me.profile.role === "pm") ? me.profile.company_id : null;
   const { data } = await supabase.from("jobs").select("*").eq("status", "active").order("job_number");
   const jobs = (data ?? []) as Job[];
+  const { data: fm } = await supabase.from("profiles").select("id,full_name").eq("role", "foreman").eq("status", "active").order("full_name");
+  const foremen = (fm ?? []) as { id: string; full_name: string }[];
 
   return (
     <div>
@@ -39,10 +41,17 @@ export default async function FieldPage() {
         </div>
       )}
 
-      <h3 style={{ fontSize: 11.5, letterSpacing: 1.6, textTransform: "uppercase", color: "var(--mute)", marginBottom: 10 }}>Foreman phone app</h3>
-      <div style={{ marginBottom: 24, maxWidth: 520 }}>
-        <QrLink path="/m" label="Field app (foreman)" hint="Foreman signs in with their own login. Shows only the sites they are scheduled on." />
-      </div>
+      <h3 style={{ fontSize: 11.5, letterSpacing: 1.6, textTransform: "uppercase", color: "var(--mute)", marginBottom: 10 }}>Foreman phone app (no sign-in)</h3>
+      {company ? (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 12, marginBottom: 24 }}>
+          {foremen.map((f) => (
+            <QrLink secret key={f.id} path={`/crew/setup?t=${makeToken(f.id, "foreman", 86400)}`} label={f.full_name} hint="Personal link. The foreman scans it once on their phone and stays in: no PIN or email. Opens their sites and who is punched in. Valid 24 hours to scan." />
+          ))}
+          {foremen.length === 0 && <div className="cc-card" style={{ color: "var(--mute)" }}>No foremen yet. Add one under Team.</div>}
+        </div>
+      ) : (
+        <div className="cc-card" style={{ marginBottom: 24, color: "var(--mute)" }}>Needs the service key (see above).</div>
+      )}
 
       <h3 style={{ fontSize: 11.5, letterSpacing: 1.6, textTransform: "uppercase", color: "var(--mute)", marginBottom: 10 }}>Crew Punch (jobsite iPad)</h3>
       <div style={{ marginBottom: 24, maxWidth: 520 }}>

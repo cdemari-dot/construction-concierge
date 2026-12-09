@@ -4,7 +4,7 @@ import { supabaseServiceRoleKey } from "@/lib/supabase/env";
 
 // Signed notes that say "this device belongs to company X". Two uses:
 //   a setup link (short-lived, shown as a QR on the dashboard) and the cookie left on the device.
-export type DeviceKind = "phone" | "tablet" | "device";
+export type DeviceKind = "phone" | "tablet" | "device" | "foreman";
 export const PIN_EMAIL_DOMAIN = "pin.constructionconcierge.ai";
 export const DEVICE_COOKIE = "cc-device";
 
