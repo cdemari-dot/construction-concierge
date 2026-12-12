@@ -108,7 +108,7 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
             ))}
           </div>
         )}
-        <div><ExportPdfLink href={`/api/field-report-pdf/log/${r.id}`} /></div>
+        <div><ExportPdfLink href={`/api/field-report-pdf/log/${r.id}`} solid /></div>
       </div>
     ));
     if (rows.length === 0) body = <Empty text="No daily logs yet." />;

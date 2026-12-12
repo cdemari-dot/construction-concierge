@@ -40,7 +40,7 @@ export default async function DashboardPage() {
     // Open bids (the table may not exist yet on an older database, so a failure is just "no bids").
     supabase.from("bids").select("*").in("stage", ["lead", "estimating", "submitted"]),
     supabase.from("incident_reports").select("id, job_id, incident_type, occurred_at").order("occurred_at", { ascending: false }).limit(4),
-    supabase.from("daily_logs").select("id, job_id, log_date, work_performed").order("log_date", { ascending: false }).limit(4),
+    supabase.from("daily_logs").select("id, job_id, log_date, work_performed").order("log_date", { ascending: false }).limit(200),
     supabase.from("extras").select("id, job_id, description, created_at").order("created_at", { ascending: false }).limit(4),
     supabase.from("tm_tickets").select("id, job_id, super_name, ticket_date, created_at").order("created_at", { ascending: false }).limit(4),
   ]);
@@ -58,6 +58,9 @@ export default async function DashboardPage() {
     new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "America/Toronto" });
   const stamp = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "America/Toronto" });
   const clip = (s: string, n = 72) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+  const savedLogs = (logRows ?? []) as Pick<DailyLog, "id" | "job_id" | "log_date" | "work_performed">[];
+  const latestLogByJob = new Map<string, string>();
+  for (const r of savedLogs) if (!latestLogByJob.has(r.job_id)) latestLogByJob.set(r.job_id, r.id);
   const recentReports = [
     ...((incidentRows ?? []) as Pick<IncidentReport, "id" | "job_id" | "incident_type" | "occurred_at">[]).map((r) => ({
       id: r.id,
@@ -68,7 +71,7 @@ export default async function DashboardPage() {
       job: jobLabel.get(r.job_id) ?? "Job",
       href: `/api/incident-pdf/${r.id}`,
     })),
-    ...((logRows ?? []) as Pick<DailyLog, "id" | "job_id" | "log_date" | "work_performed">[]).map((r) => ({
+    ...savedLogs.slice(0, 4).map((r) => ({
       id: r.id,
       sort: `${r.log_date}T12:00:00`,
       kind: "Daily log",
@@ -272,6 +275,11 @@ export default async function DashboardPage() {
                     <Link href={`/jobs/${j.id}`} style={{ color: "var(--text)" }}>
                       <b>{j.job_number}</b> {j.name}
                     </Link>
+                    {latestLogByJob.get(j.id) && (
+                      <div style={{ marginTop: 8 }}>
+                        <ExportPdfLink href={`/api/field-report-pdf/log/${latestLogByJob.get(j.id)}`} solid />
+                      </div>
+                    )}
                   </td>
                   <td style={{ padding: "10px 8px" }}>
                     <Tag color={j.status === "active" ? "lime" : j.status === "holdback" ? "amber" : "mute"}>
