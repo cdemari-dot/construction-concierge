@@ -83,8 +83,11 @@ export async function inviteTeamMember(formData: FormData): Promise<{ emailed: b
   if (!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(email)) throw new Error("Enter a valid email.");
   if (!INVITE_ROLES.includes(role)) throw new Error("Pick a role.");
 
-  const { data: others } = await supabase.from("profiles").select("full_name, email").not("email", "is", null);
+  const { data: others } = await supabase.from("profiles").select("full_name, email, role, auth_user_id").not("email", "is", null);
   const taken = (others ?? []).find((o) => String(o.email).toLowerCase() === email);
+  if (taken?.auth_user_id) {
+    throw new Error(`${email} already has a ${taken.role} login. Sign in with it and open the Field app. A second invite cannot be emailed to the same address.`);
+  }
   if (taken) throw new Error(`That email is already used by ${taken.full_name}.`);
 
   const { error } = await supabase.from("profiles").insert({
@@ -115,6 +118,11 @@ export async function resendTeamInvite(profileId: string): Promise<{ emailed: bo
   const { data: p } = await supabase.from("profiles").select("full_name, email, role, auth_user_id, status").eq("id", profileId).maybeSingle();
   if (!p?.email || p.auth_user_id) throw new Error("This person already has a login, or has no email to invite.");
   if (p.status === "inactive") throw new Error("Reactivate them before sending an invite.");
+  const { data: siblings } = await supabase.from("profiles").select("role, email, auth_user_id").not("email", "is", null);
+  const existing = (siblings ?? []).find((o) => String(o.email).toLowerCase() === String(p.email).toLowerCase() && o.auth_user_id);
+  if (existing) {
+    throw new Error(`${p.email} already has a ${existing.role} login. Sign in with it, then open the Field app. A second password email cannot be sent to the same address.`);
+  }
   return deliverInvite({
     role: p.role,
     fullName: p.full_name,
