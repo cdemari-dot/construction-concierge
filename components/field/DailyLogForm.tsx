@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { toJpeg } from "@/lib/toJpeg";
 import { todayToronto } from "@/lib/today";
 import { fetchJobWeather, type JobWeather } from "@/lib/weather";
 import { fetchTodayCrew } from "@/lib/todayCrew";
@@ -123,7 +124,7 @@ export function DailyLogForm({
     const photoPaths: string[] = [...((existing?.photo_paths as string[] | null) ?? [])];
     for (let i = 0; i < photos.length; i++) {
       const path = `${companyId}/${jobId}/${day}/${Date.now()}-${i + 1}.jpg`;
-      const up = await supabase.storage.from("daily-log-photos").upload(path, photos[i].file, { contentType: photos[i].file.type || "image/jpeg" });
+      const up = await supabase.storage.from("daily-log-photos").upload(path, await toJpeg(photos[i].file), { contentType: "image/jpeg" });
       if (up.error) {
         setBusy(false);
         setError(`Photo ${i + 1} did not upload: ${up.error.message}. Log NOT saved.`);
