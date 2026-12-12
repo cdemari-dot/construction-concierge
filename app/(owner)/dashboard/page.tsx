@@ -115,13 +115,16 @@ export default async function DashboardPage() {
 
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 14, marginBottom: 20 }}>
-        <h1 className="display" style={{ fontSize: 22 }}>
-          Command
-        </h1>
-        <span className="cc-chip">
-          <span className="cc-dot" /> {crew.length} on site now
-        </span>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 20 }}>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
+          <h1 className="display" style={{ fontSize: 22 }}>
+            Command
+          </h1>
+          <span className="cc-chip">
+            <span className="cc-dot" /> {crew.length} on site now
+          </span>
+        </div>
+        <ExportPdfLink href="/api/dashboard-pdf" solid />
       </div>
 
       {followUpsDue.length > 0 && (
@@ -183,32 +186,31 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      {recentReports.length > 0 && (
-        <section className="cc-card" style={{ marginBottom: 20 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
-            <b style={{ fontSize: 15 }}>Field reports</b>
-            <Link href="/field-reports" className="cc-btn sm">
-              Open field reports
-            </Link>
-          </div>
-          <div style={{ display: "grid", gap: 8 }}>
-            {recentReports.map((r) => (
-              <div
-                key={`${r.kind}-${r.id}`}
-                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", borderTop: "1px solid var(--line)", paddingTop: 8, fontSize: 13 }}
-              >
-                <div style={{ minWidth: 0 }}>
-                  <b>{r.job}</b>
-                  <div style={{ color: "var(--mute)", fontSize: 12 }}>
-                    {r.kind} · {r.when} · {r.title}
-                  </div>
+      <section className="cc-card" style={{ marginBottom: 20 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: recentReports.length ? 10 : 0 }}>
+          <b style={{ fontSize: 15 }}>Field reports</b>
+          <Link href="/field-reports" className="cc-btn ghost sm">
+            Open field reports
+          </Link>
+        </div>
+        {recentReports.length === 0 && <div style={{ color: "var(--mute)", fontSize: 13 }}>No field reports yet. Export PDF above saves this dashboard.</div>}
+        <div style={{ display: "grid", gap: 8 }}>
+          {recentReports.map((r) => (
+            <div
+              key={`${r.kind}-${r.id}`}
+              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", borderTop: "1px solid var(--line)", paddingTop: 8, fontSize: 13 }}
+            >
+              <div style={{ minWidth: 0 }}>
+                <b>{r.job}</b>
+                <div style={{ color: "var(--mute)", fontSize: 12 }}>
+                  {r.kind} · {r.when} · {r.title}
                 </div>
-                <ExportPdfLink href={r.href} />
               </div>
-            ))}
-          </div>
-        </section>
-      )}
+              <ExportPdfLink href={r.href} />
+            </div>
+          ))}
+        </div>
+      </section>
 
       <div className="hub-bento">
         <section className="cc-card cc-in ink b-hero" style={{ "--i": 0 } as React.CSSProperties}>
