@@ -13,7 +13,8 @@ export async function updateAssumptions(formData: FormData) {
 
   const { error } = await supabase
     .from("cash_flow_assumptions")
-    .update({
+    .upsert({
+      company_id: user.profile.company_id,
       overhead_monthly: num("overhead_monthly"),
       payroll_per_period: num("payroll_per_period"),
       payroll_frequency: formData.get("payroll_frequency"),
@@ -25,8 +26,7 @@ export async function updateAssumptions(formData: FormData) {
       gross_margin_target: num("gross_margin_target"),
       updated_by: user.profile.id,
       updated_at: new Date().toISOString(),
-    })
-    .eq("company_id", user.profile.company_id);
+    }, { onConflict: "company_id" });
 
   if (error) throw new Error(error.message);
   revalidatePath("/finance");
@@ -77,8 +77,7 @@ export async function saveOverheadBreakdown(formData: FormData) {
 
   const { error } = await supabase
     .from("cash_flow_assumptions")
-    .update({ ...parts, overhead_monthly: total, updated_by: user.profile.id, updated_at: new Date().toISOString() })
-    .eq("company_id", user.profile.company_id);
+    .upsert({ company_id: user.profile.company_id, ...parts, overhead_monthly: total, updated_by: user.profile.id, updated_at: new Date().toISOString() }, { onConflict: "company_id" });
   if (error) throw new Error(error.message);
   revalidatePath("/finance");
   revalidatePath("/scale");
@@ -103,8 +102,7 @@ export async function saveAffordShares(formData: FormData) {
 
   const { error } = await supabase
     .from("cash_flow_assumptions")
-    .update({ afford_weights: weights, updated_by: user.profile.id, updated_at: new Date().toISOString() })
-    .eq("company_id", user.profile.company_id);
+    .upsert({ company_id: user.profile.company_id, afford_weights: weights, updated_by: user.profile.id, updated_at: new Date().toISOString() }, { onConflict: "company_id" });
   if (error) throw new Error(error.message);
   revalidatePath("/finance");
 }

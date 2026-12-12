@@ -1,3 +1,4 @@
+import { blankAssumptions } from "@/lib/cashflow/blank";
 import { AdviceNote } from "@/components/ui/AdviceNote";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -31,8 +32,7 @@ export default async function ScalePage({ searchParams }: { searchParams: Promis
     supabase.from("bids").select("*"),
     supabase.from("pay_rates").select("hourly_rate"),
   ]);
-  const a = demo ? DEMO_ASSUMPTIONS : (aRow as CashFlowAssumptions | null);
-  if (!a) return <SetupBanner />;
+  const a = demo ? DEMO_ASSUMPTIONS : ((aRow as CashFlowAssumptions | null) ?? blankAssumptions);
 
   const invoices = demo ? DEMO_INVOICES : ((invRows ?? []) as Invoice[]);
   const jobs = (jobRows ?? []) as Job[];

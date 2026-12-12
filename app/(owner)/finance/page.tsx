@@ -17,6 +17,7 @@ import { coachFinance, monthlyPayroll } from "@/lib/coach/finance";
 import { fmt, fmtDate } from "@/lib/format";
 import { todayToronto } from "@/lib/today";
 import { DEMO_ASSUMPTIONS, DEMO_BANK, DEMO_BILLS, DEMO_CLIENT_NAMES, DEMO_INVOICES } from "@/lib/demo/finance";
+import { blankAssumptions } from "@/lib/cashflow/blank";
 import { addCashSnapshot, updateAssumptions } from "@/app/(owner)/cashflow/actions";
 import type { Bill, CashFlowAssumptions, Client, CompanyCashPosition, Invoice, Job } from "@/lib/types/database";
 
@@ -48,7 +49,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const billList = (bills ?? []) as Bill[];
   const jobList = (jobs ?? []) as Job[];
   const cash = cashRow as CompanyCashPosition | null;
-  const a = demo ? DEMO_ASSUMPTIONS : (assumptionsRow as CashFlowAssumptions | null);
+  const a = demo ? DEMO_ASSUMPTIONS : ((assumptionsRow as CashFlowAssumptions | null) ?? blankAssumptions);
   const openInvoices = demo ? DEMO_INVOICES : invoiceList.filter((i) => !i.paid_at);
   const unpaidBills = demo ? DEMO_BILLS : billList.filter((b) => b.status === "unpaid");
   const bankNow = demo ? DEMO_BANK : (cash?.bank_balance ?? null);
@@ -74,12 +75,10 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
     </div>
   );
 
-  // Invoices & bills work even before cash assumptions are set up.
-  if (tab === "invoices" || !a) {
+  if (tab === "invoices") {
     return (
       <div>
         {header}
-        {!a && tab !== "invoices" && <SetupBanner />}
         <InvoicesAndBills invoiceList={invoiceList} billList={billList} jobList={jobList} />
       </div>
     );

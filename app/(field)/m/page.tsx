@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SetupBanner } from "@/components/ui/SetupBanner";
@@ -15,7 +16,7 @@ export default async function FieldMobilePage() {
   if (!isSupabaseConfigured) return <SetupBanner />;
 
   const user = await getCurrentUser();
-  if (!user) return <SetupBanner />;
+  if (!user) redirect("/crew");
 
   const supabase = await createClient();
   const week = await loadFieldWeek(supabase, user.profile);
