@@ -28,10 +28,11 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
   const myEmail = (mine as { email: string | null } | null)?.email ?? "";
 
   const [{ data: jobs }, { data: people }] = await Promise.all([
-    supabase.from("jobs").select("id, job_number"),
+    supabase.from("jobs").select("id, job_number, address"),
     supabase.from("profiles").select("id, full_name"),
   ]);
   const job = new Map(((jobs ?? []) as Pick<Job, "id" | "job_number">[]).map((j) => [j.id, j.job_number]));
+  const address = new Map(((jobs ?? []) as Pick<Job, "id" | "address">[]).map((j) => [j.id, j.address]));
   const person = new Map(((people ?? []) as Pick<Profile, "id" | "full_name">[]).map((p) => [p.id, p.full_name]));
 
   let body: React.ReactNode = null;
@@ -83,6 +84,7 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
           {job.get(r.job_id) ?? "Job"} · {r.log_date} · {r.foreman_id ? person.get(r.foreman_id) ?? "" : ""}
           {r.crew_count != null ? ` · crew ${r.crew_count}` : ""}{r.weather ? ` · ${r.weather}` : ""}
         </div>
+        {address.get(r.job_id) && <div style={{ fontSize: 12.5, color: "var(--mute)" }}>Site: {address.get(r.job_id)}</div>}
         <div style={{ fontSize: 13.5 }}>{r.work_performed || "No work noted."}</div>
         {r.delays && <div style={{ fontSize: 12.5, color: "var(--amber)" }}>Delays: {r.delays}</div>}
         {(r.containers ?? []).length > 0 && (
@@ -92,7 +94,7 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
         )}
         {r.hospital_name && (
           <div style={{ fontSize: 12.5, color: "var(--mute)" }}>
-            Closest hospital: {r.hospital_name}
+            Closest emergency hospital: {r.hospital_name}
             {r.hospital_distance_m != null ? ` · ${(r.hospital_distance_m / 1000).toFixed(1)} km` : ""}
             {r.hospital_address ? ` · ${r.hospital_address}` : ""}
             {r.hospital_phone ? ` · ${r.hospital_phone}` : ""}

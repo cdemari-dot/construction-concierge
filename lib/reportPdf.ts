@@ -152,6 +152,7 @@ export async function buildDailyLogPdf(supabase: SupabaseClient, id: string): Pr
     {
       title: "Day",
       rows: [
+        ...(r.gps_lat != null && r.gps_lon != null ? ([["Geotag", `${Number(r.gps_lat).toFixed(6)}, ${Number(r.gps_lon).toFixed(6)}`]] as [string, string][]) : []),
         ["Crew on site", r.crew_count != null ? String(r.crew_count) : "-"],
         ["Weather", r.weather ?? "-"],
         ["Delays", r.delays || "None"],

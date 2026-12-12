@@ -64,7 +64,7 @@ export function FieldApp({
         </select>
       )}
 
-      {tab === "log" && job && <DailyLogForm key={job.id} companyId={job.company_id} jobId={job.id} foremanId={currentProfileId} lat={job.geofence_lat} lon={job.geofence_lon} />}
+      {tab === "log" && job && <DailyLogForm key={job.id} companyId={job.company_id} jobId={job.id} foremanId={currentProfileId} />}
       {tab === "extras" && job && <ExtraForm key={job.id} companyId={job.company_id} jobId={job.id} reportedBy={currentProfileId} />}
       {tab === "tm" && job && <TmTicketForm key={job.id} companyId={job.company_id} jobId={job.id} createdBy={currentProfileId} />}
       {tab === "incident" && job && <IncidentForm key={job.id} companyId={job.company_id} jobId={job.id} workerId={currentProfileId} />}

@@ -7,6 +7,7 @@ import { todayToronto } from "@/lib/today";
 import { fetchJobWeather, type JobWeather } from "@/lib/weather";
 import { fetchTodayCrew } from "@/lib/todayCrew";
 import { fetchNearestHospital, type Hospital } from "@/lib/hospital";
+import { siteLocation } from "@/app/(field)/m/actions";
 import { Icon } from "./Icon";
 import { Label, Notice, Title } from "./ui";
 
@@ -14,20 +15,17 @@ export function DailyLogForm({
   companyId,
   jobId,
   foremanId,
-  lat,
-  lon,
 }: {
   companyId: string;
   jobId: string;
   foremanId: string;
-  lat: number | null;
-  lon: number | null;
 }) {
   const [crewCount, setCrewCount] = useState<number | null>(null);
   const [weather, setWeather] = useState<JobWeather | null>(null);
   const [weatherState, setWeatherState] = useState<"loading" | "ok" | "none" | "failed">("loading");
-  // Where this log was written: the device's GPS if allowed, otherwise the job's pin.
-  const [here, setHere] = useState<{ lat: number; lon: number; source: "device" | "job" } | null>(null);
+  // The job site, from its address. Weather and hospital are always for this spot.
+  const [here, setHere] = useState<{ lat: number; lon: number } | null>(null);
+  const [siteAddress, setSiteAddress] = useState<string | null>(null);
   const [placeChecked, setPlaceChecked] = useState(false);
   const [hospital, setHospital] = useState<Hospital | null>(null);
   const [hospitalState, setHospitalState] = useState<"loading" | "ok" | "none" | "failed">("loading");
@@ -54,31 +52,23 @@ export function DailyLogForm({
     };
   }, [jobId]);
 
-  // 1. Find where we are (device GPS, else the job pin).
+  // 1. Find the job site.
   useEffect(() => {
-    let done = false;
-    const useJob = () => {
-      if (done) return;
-      done = true;
-      if (lat != null && lon != null) setHere({ lat, lon, source: "job" });
-      setPlaceChecked(true);
-    };
-    if (typeof navigator !== "undefined" && navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (p) => {
-          if (done) return;
-          done = true;
-          setHere({ lat: p.coords.latitude, lon: p.coords.longitude, source: "device" });
-          setPlaceChecked(true);
-        },
-        useJob,
-        { enableHighAccuracy: true, timeout: 8000 },
-      );
-    } else useJob();
+    let cancelled = false;
+    siteLocation(jobId)
+      .then((site) => {
+        if (cancelled) return;
+        setSiteAddress(site.address);
+        if (site.lat != null && site.lon != null) setHere({ lat: site.lat, lon: site.lon });
+        setPlaceChecked(true);
+      })
+      .catch(() => {
+        if (!cancelled) setPlaceChecked(true);
+      });
     return () => {
-      done = true;
+      cancelled = true;
     };
-  }, [lat, lon]);
+  }, [jobId]);
 
   // 2. Weather and nearest hospital for that place.
   useEffect(() => {
@@ -188,24 +178,27 @@ export function DailyLogForm({
           <Icon name="cloud" size={32} />
         </span>
         <div style={{ fontSize: 15, lineHeight: 1.4 }}>
-          {weatherState === "loading" && "Finding your location and the weather…"}
+          {weatherState === "loading" && "Finding the job site and the weather…"}
           {weatherState === "ok" && weather && (
             <>
               <b>
                 {weather.summary}, {weather.tempC}°C
               </b>
               <div style={{ color: "var(--mute)", fontSize: 13 }}>
-                Feels {weather.feelsC}°C · wind {weather.windKmh} km/h{weather.precipMm > 0 ? ` · ${weather.precipMm} mm rain/snow` : ""} · geotagged from {here?.source === "device" ? "this device's GPS" : "the job's pin"}
+                Feels {weather.feelsC}°C · wind {weather.windKmh} km/h{weather.precipMm > 0 ? ` · ${weather.precipMm} mm rain/snow` : ""} · geotagged to {siteAddress ?? "the job's map pin"}
               </div>
             </>
           )}
           {weatherState === "failed" && "Couldn't get the weather right now. Your log will save without it."}
-          {weatherState === "none" && "No location available (GPS off and no pin on this job), so weather can't be added. The office can set the job's location."}
+          {weatherState === "none" && "This job has no address that can be found on the map. The office can fix the job's address."}
         </div>
       </div>
 
       <div className="cc-card" style={{ margin: "16px 0 0", fontSize: 15, lineHeight: 1.4 }}>
-        <div style={{ color: "var(--mute)", fontSize: 12, letterSpacing: 1, textTransform: "uppercase", marginBottom: 4 }}>Closest hospital</div>
+        <div style={{ color: "var(--mute)", fontSize: 12, letterSpacing: 1, textTransform: "uppercase", marginBottom: 4 }}>Closest emergency hospital</div>
+        <div style={{ color: "var(--mute)", fontSize: 13, marginBottom: 4 }}>
+          From {siteAddress ?? "the job site"} · in an emergency call 911
+        </div>
         {hospitalState === "loading" && "Looking up the closest hospital…"}
         {hospitalState === "failed" && "Couldn't look up the hospital right now. Your log will save without it."}
         {hospitalState === "none" && "No hospital found near this location."}
@@ -283,8 +276,8 @@ export function DailyLogForm({
       />
       <div className="fa-help">Take a photo or pick one. They are saved with the log and the office sees them.</div>
 
-      <button className="fa-btn go" disabled={busy || !workPerformed.trim()} onClick={submit} type="button">
-        {busy ? "Saving…" : "Save today's log"}
+      <button className="fa-btn go" disabled={busy || !workPerformed.trim() || !placeChecked || hospitalState === "loading"} onClick={submit} type="button">
+        {busy ? "Saving…" : !placeChecked || hospitalState === "loading" ? "Finding the job site…" : "Save today's log"}
       </button>
     </div>
   );
