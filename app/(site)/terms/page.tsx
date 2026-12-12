@@ -7,7 +7,7 @@ export default function Terms() {
   return (
     <LegalLayout title="Terms of service" updated="November 17, 2026">
       <p>
-        These terms apply when you use Construction Concierge ("the service"). By using the service you agree to them on behalf of yourself and the company you represent. Questions go to{" "}
+        These terms apply when you use Construction Concierge (&quot;the service&quot;). By using the service you agree to them on behalf of yourself and the company you represent. Questions go to{" "}
         <a href="mailto:hello@constructionconcierge.ai">hello@constructionconcierge.ai</a>.
       </p>
 
@@ -24,7 +24,7 @@ export default function Terms() {
 
       <h2>Suggestions only, never a replacement for a professional</h2>
       <p>
-        Everything the service produces, including the 13-week cash forecast, the finance coach, "what you can afford" limits, growth and capacity guidance, job-cost and margin figures, cash-injection estimates and reserves is a <b>suggestion only</b>. These are rule-based and estimate-based planning aids that depend entirely on the information entered and on assumptions that may be incomplete or wrong. They are not a forecast we guarantee.
+        Everything the service produces, including the 13-week cash forecast, the finance coach, &quot;what you can afford&quot; limits, growth and capacity guidance, job-cost and margin figures, cash-injection estimates and reserves is a <b>suggestion only</b>. These are rule-based and estimate-based planning aids that depend entirely on the information entered and on assumptions that may be incomplete or wrong. They are not a forecast we guarantee.
       </p>
       <ul>
         <li>
@@ -48,7 +48,7 @@ export default function Terms() {
       </p>
 
       <h2>Acceptable use</h2>
-      <p>Do not misuse the service: no unlawful use, no attempts to break into the service or other customers' data, no overloading it, and no reselling it without our written agreement.</p>
+      <p>Do not misuse the service: no unlawful use, no attempts to break into the service or other customers&apos; data, no overloading it, and no reselling it without our written agreement.</p>
 
       <h2>Term, fees and plans</h2>
       <p>
@@ -62,7 +62,7 @@ export default function Terms() {
 
       <h2>Limits of liability</h2>
       <p>
-        To the extent the law allows, the service is provided "as is", and we are not liable for indirect or consequential losses, lost profits or lost business. Our total liability for any claim is limited to the fees you paid us in the 12 months before the claim.
+        To the extent the law allows, the service is provided &quot;as is&quot;, and we are not liable for indirect or consequential losses, lost profits or lost business. Our total liability for any claim is limited to the fees you paid us in the 12 months before the claim.
       </p>
 
       <h2>Ending the service</h2>

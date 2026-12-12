@@ -56,7 +56,7 @@ export function DailyLogForm({
   // 1. Find where we are (device GPS, else the job pin).
   useEffect(() => {
     let done = false;
-    const useJob = () => {
+    const jobPin = () => {
       if (done) return;
       done = true;
       if (lat != null && lon != null) setHere({ lat, lon, source: "job" });
@@ -70,10 +70,10 @@ export function DailyLogForm({
           setHere({ lat: p.coords.latitude, lon: p.coords.longitude, source: "device" });
           setPlaceChecked(true);
         },
-        useJob,
+        jobPin,
         { enableHighAccuracy: true, timeout: 8000 },
       );
-    } else useJob();
+    } else jobPin();
     return () => {
       done = true;
     };
@@ -81,12 +81,7 @@ export function DailyLogForm({
 
   // 2. Weather and nearest hospital for that place.
   useEffect(() => {
-    if (!placeChecked) return;
-    if (!here) {
-      setWeatherState("none");
-      setHospitalState("none");
-      return;
-    }
+    if (!placeChecked || !here) return;
     let cancelled = false;
     fetchJobWeather(here.lat, here.lon)
       .then((w) => {
@@ -110,6 +105,9 @@ export function DailyLogForm({
       cancelled = true;
     };
   }, [placeChecked, here]);
+
+  const showWeather = !placeChecked ? "loading" : !here ? "none" : weatherState;
+  const showHospital = !placeChecked ? "loading" : !here ? "none" : hospitalState;
 
   async function submit() {
     setBusy(true);
@@ -187,8 +185,8 @@ export function DailyLogForm({
           <Icon name="cloud" size={32} />
         </span>
         <div style={{ fontSize: 15, lineHeight: 1.4 }}>
-          {weatherState === "loading" && "Finding your location and the weather…"}
-          {weatherState === "ok" && weather && (
+          {showWeather === "loading" && "Finding your location and the weather…"}
+          {showWeather === "ok" && weather && (
             <>
               <b>
                 {weather.summary}, {weather.tempC}°C
@@ -198,17 +196,17 @@ export function DailyLogForm({
               </div>
             </>
           )}
-          {weatherState === "failed" && "Couldn't get the weather right now. Your log will save without it."}
-          {weatherState === "none" && "No location available (GPS off and no pin on this job), so weather can't be added. The office can set the job's location."}
+          {showWeather === "failed" && "Couldn't get the weather right now. Your log will save without it."}
+          {showWeather === "none" && "No location available (GPS off and no pin on this job), so weather can't be added. The office can set the job's location."}
         </div>
       </div>
 
       <div className="cc-card" style={{ margin: "16px 0 0", fontSize: 15, lineHeight: 1.4 }}>
         <div style={{ color: "var(--mute)", fontSize: 12, letterSpacing: 1, textTransform: "uppercase", marginBottom: 4 }}>Closest hospital</div>
-        {hospitalState === "loading" && "Looking up the closest hospital…"}
-        {hospitalState === "failed" && "Couldn't look up the hospital right now. Your log will save without it."}
-        {hospitalState === "none" && "No hospital found near this location."}
-        {hospitalState === "ok" && hospital && (
+        {showHospital === "loading" && "Looking up the closest hospital…"}
+        {showHospital === "failed" && "Couldn't look up the hospital right now. Your log will save without it."}
+        {showHospital === "none" && "No hospital found near this location."}
+        {showHospital === "ok" && hospital && (
           <>
             <b>{hospital.name}</b>
             <div style={{ color: "var(--mute)", fontSize: 13 }}>

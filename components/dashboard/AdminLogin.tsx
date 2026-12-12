@@ -27,6 +27,8 @@ export function AdminLogin() {
           setBusy(false);
           return;
         }
+        // Full load so the new session cookie is on the next document request.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- soft navigation can render /admin before the session cookie is stored
         window.location.assign("/admin");
       }}
     >

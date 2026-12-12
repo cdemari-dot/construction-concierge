@@ -16,6 +16,8 @@ export function WrongLogin() {
           try {
             await createClient().auth.signOut({ scope: "local" });
           } finally {
+            // Full load so this phone is signed out before the foreman PIN screen.
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- soft navigation can keep the kiosk session
             window.location.href = "/crew";
           }
         }}

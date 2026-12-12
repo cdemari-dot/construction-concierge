@@ -35,7 +35,7 @@ export function DemoForm() {
   if (state === "sent") {
     return (
       <div className="demo-done" role="status">
-        <h3>Got it. We'll be in touch.</h3>
+        <h3>Got it. We&apos;ll be in touch.</h3>
         <p>Thanks for reaching out. We reply within one business day to set up your walkthrough.</p>
       </div>
     );
