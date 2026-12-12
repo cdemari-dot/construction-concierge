@@ -38,6 +38,27 @@ export function DailyLogForm({
   const [ok, setOk] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [logId, setLogId] = useState<string | null>(null);
+
+  // Today's log is already on file: show it, and offer the PDF without making them save again.
+  useEffect(() => {
+    let cancelled = false;
+    createClient()
+      .from("daily_logs")
+      .select("id, work_performed, delays")
+      .eq("job_id", jobId)
+      .eq("log_date", todayToronto())
+      .maybeSingle()
+      .then(({ data }) => {
+        if (cancelled || !data) return;
+        setLogId(data.id as string);
+        if (typeof data.work_performed === "string") setWorkPerformed(data.work_performed);
+        if (typeof data.delays === "string") setDelays(data.delays);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [jobId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,7 +77,7 @@ export function DailyLogForm({
   // 1. Find where we are (device GPS, else the job pin).
   useEffect(() => {
     let done = false;
-    const useJob = () => {
+    const fallBackToJob = () => {
       if (done) return;
       done = true;
       if (lat != null && lon != null) setHere({ lat, lon, source: "job" });
@@ -70,10 +91,10 @@ export function DailyLogForm({
           setHere({ lat: p.coords.latitude, lon: p.coords.longitude, source: "device" });
           setPlaceChecked(true);
         },
-        useJob,
+        fallBackToJob,
         { enableHighAccuracy: true, timeout: 8000 },
       );
-    } else useJob();
+    } else fallBackToJob();
     return () => {
       done = true;
     };
@@ -81,12 +102,7 @@ export function DailyLogForm({
 
   // 2. Weather and nearest hospital for that place.
   useEffect(() => {
-    if (!placeChecked) return;
-    if (!here) {
-      setWeatherState("none");
-      setHospitalState("none");
-      return;
-    }
+    if (!placeChecked || !here) return;
     let cancelled = false;
     fetchJobWeather(here.lat, here.lon)
       .then((w) => {
@@ -132,7 +148,7 @@ export function DailyLogForm({
       photoPaths.push(path);
     }
 
-    const { error: e } = await supabase.from("daily_logs").upsert(
+    const { data: saved, error: e } = await supabase.from("daily_logs").upsert(
       {
         company_id: companyId,
         job_id: jobId,
@@ -154,16 +170,21 @@ export function DailyLogForm({
         containers: containers.filter((c) => c.type.trim() && c.qty > 0),
       },
       { onConflict: "job_id,log_date" },
-    );
+    ).select("id").maybeSingle();
     setBusy(false);
     if (e) {
       setError(`Not saved: ${e.message}`);
       return;
     }
+    if (saved?.id) setLogId(saved.id as string);
     photos.forEach((p) => URL.revokeObjectURL(p.url));
     setPhotos([]);
     setOk("Daily log saved. Nice work today!");
   }
+
+  const noPlace = placeChecked && !here;
+  const weatherView = noPlace ? "none" : weatherState;
+  const hospitalView = noPlace ? "none" : hospitalState;
 
   return (
     <div>
@@ -171,6 +192,11 @@ export function DailyLogForm({
         Today&apos;s log
       </Title>
       <Notice ok={ok} error={error} />
+      {logId && (
+        <a className="fa-btn" href={`/api/field-report-pdf/log/${logId}`} target="_blank" rel="noopener" style={{ display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>
+          Export PDF
+        </a>
+      )}
 
       <div className="cc-card" style={{ margin: "16px 0 0", display: "flex", alignItems: "center", gap: 12 }}>
         <span style={{ color: "var(--cyan)", display: "grid" }}>
@@ -187,8 +213,8 @@ export function DailyLogForm({
           <Icon name="cloud" size={32} />
         </span>
         <div style={{ fontSize: 15, lineHeight: 1.4 }}>
-          {weatherState === "loading" && "Finding your location and the weather…"}
-          {weatherState === "ok" && weather && (
+          {weatherView === "loading" && "Finding your location and the weather…"}
+          {weatherView === "ok" && weather && (
             <>
               <b>
                 {weather.summary}, {weather.tempC}°C
@@ -198,17 +224,17 @@ export function DailyLogForm({
               </div>
             </>
           )}
-          {weatherState === "failed" && "Couldn't get the weather right now. Your log will save without it."}
-          {weatherState === "none" && "No location available (GPS off and no pin on this job), so weather can't be added. The office can set the job's location."}
+          {weatherView === "failed" && "Couldn't get the weather right now. Your log will save without it."}
+          {weatherView === "none" && "No location available (GPS off and no pin on this job), so weather can't be added. The office can set the job's location."}
         </div>
       </div>
 
       <div className="cc-card" style={{ margin: "16px 0 0", fontSize: 15, lineHeight: 1.4 }}>
         <div style={{ color: "var(--mute)", fontSize: 12, letterSpacing: 1, textTransform: "uppercase", marginBottom: 4 }}>Closest hospital</div>
-        {hospitalState === "loading" && "Looking up the closest hospital…"}
-        {hospitalState === "failed" && "Couldn't look up the hospital right now. Your log will save without it."}
-        {hospitalState === "none" && "No hospital found near this location."}
-        {hospitalState === "ok" && hospital && (
+        {hospitalView === "loading" && "Looking up the closest hospital…"}
+        {hospitalView === "failed" && "Couldn't look up the hospital right now. Your log will save without it."}
+        {hospitalView === "none" && "No hospital found near this location."}
+        {hospitalView === "ok" && hospital && (
           <>
             <b>{hospital.name}</b>
             <div style={{ color: "var(--mute)", fontSize: 13 }}>

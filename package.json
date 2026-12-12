@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --import ./lib/pdf/test-register.mjs --experimental-strip-types --experimental-detect-module --test lib/pdf/*.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
