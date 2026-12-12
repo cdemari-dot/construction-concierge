@@ -2,6 +2,13 @@ import "server-only";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { coBrand, loadDocSettings } from "@/lib/docSettings";
+import { drawCoBrandLockup } from "@/lib/pdf/brand";
+import { loadCcMark } from "@/lib/pdf/ccLogo";
+import { embed } from "@/lib/pdf/embed";
+import { download } from "@/lib/pdf/storage";
+import { clean, wrap } from "@/lib/pdf/text";
+
+export { embed, download, clean, wrap };
 
 // Builds the full T&M ticket as a PDF: header, job, work performed, equipment and materials,
 // the super's signature, where it was signed (GPS), and every photo. Quantities only, no prices.
@@ -17,33 +24,7 @@ const ACCENT = rgb(0.55, 0.75, 0.1);
 
 type Line = { item: string; qty: number; unit: string };
 
-// The built-in PDF fonts only cover Latin-1 plus a few symbols; swap anything else so text never breaks the PDF.
-const WIN_EXTRA = new Set("—–‘’“”•…€™".split(""));
-export const clean = (s: unknown) =>
-  String(s ?? "")
-    .replace(/\r/g, "")
-    .split("")
-    .map((c) => (c === "\n" || (c.charCodeAt(0) >= 32 && c.charCodeAt(0) <= 255) || WIN_EXTRA.has(c) ? c : "?"))
-    .join("");
-
 const qty = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, ""));
-
-export function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
-  const out: string[] = [];
-  for (const para of clean(text).split("\n")) {
-    let line = "";
-    for (const word of para.split(/\s+/)) {
-      const next = line ? `${line} ${word}` : word;
-      if (font.widthOfTextAtSize(next, size) <= width) line = next;
-      else {
-        if (line) out.push(line);
-        line = word;
-      }
-    }
-    out.push(line);
-  }
-  return out;
-}
 
 function metersBetween(aLat: number, aLon: number, bLat: number, bLon: number) {
   const r = (d: number) => (d * Math.PI) / 180;
@@ -51,22 +32,6 @@ function metersBetween(aLat: number, aLon: number, bLat: number, bLon: number) {
   const dLon = r(bLon - aLon);
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(aLat)) * Math.cos(r(bLat)) * Math.sin(dLon / 2) ** 2;
   return 2 * 6371000 * Math.asin(Math.sqrt(h));
-}
-
-export async function embed(pdf: PDFDocument, bytes: Uint8Array): Promise<PDFImage | null> {
-  try {
-    if (bytes[0] === 0x89 && bytes[1] === 0x50) return await pdf.embedPng(bytes);
-    if (bytes[0] === 0xff && bytes[1] === 0xd8) return await pdf.embedJpg(bytes);
-  } catch {
-    /* unreadable image: skipped below */
-  }
-  return null;
-}
-
-export async function download(supabase: SupabaseClient, bucket: string, path: string | null | undefined) {
-  if (!path) return null;
-  const { data } = await supabase.storage.from(bucket).download(path);
-  return data ? new Uint8Array(await data.arrayBuffer()) : null;
 }
 
 export async function buildTmPdf(supabase: SupabaseClient, ticketId: string): Promise<{ bytes: Uint8Array; filename: string }> {
@@ -91,12 +56,14 @@ export async function buildTmPdf(supabase: SupabaseClient, ticketId: string): Pr
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
 
-  const [logoBytes, sigBytes, ...photoBytes] = await Promise.all([
+  const [logoBytes, sigBytes, ccBytes, ...photoBytes] = await Promise.all([
     download(supabase, "company-logos", co?.logo_path),
     download(supabase, "signatures", t.super_signature_path),
+    loadCcMark(),
     ...((t.photo_paths ?? []) as string[]).map((p) => download(supabase, "tm-ticket-photos", p)),
   ]);
   const logo = logoBytes ? await embed(pdf, logoBytes) : null;
+  const ccLogo = ccBytes ? await embed(pdf, ccBytes) : null;
   const sig = sigBytes ? await embed(pdf, sigBytes) : null;
 
   let page: PDFPage = pdf.addPage([W, H]);
@@ -130,22 +97,17 @@ export async function buildTmPdf(supabase: SupabaseClient, ticketId: string): Pr
     y -= lines.length * 14 + 2;
   };
 
-  // Header: "<company> x Construction Concierge", logo above it when there is one
+  // Header: company logo × Construction Concierge mark. A missing logo becomes the company name.
   const companyName = co?.name ?? "";
   const settings = await loadDocSettings(supabase, t.company_id);
-  const top = y;
-  if (logo) {
-    const k = Math.min(130 / logo.width, 30 / logo.height);
-    page.drawImage(logo, { x: M, y: top - logo.height * k + 8, width: logo.width * k, height: logo.height * k });
-  }
-  const brandY = top - (logo ? 34 : 16);
-  page.drawText(clean(coBrand(co?.name)), { x: M, y: brandY, size: 11.5, font: bold, color: INK });
-  if (settings.contact) page.drawText(clean(settings.contact), { x: M, y: brandY - 12, size: 8.5, font, color: MUTED });
-  page.drawText("T&M TICKET", { x: W - M - bold.widthOfTextAtSize("T&M TICKET", 18), y: y - 18, size: 18, font: bold, color: INK });
   const sub = `${ticketNo}  ·  ${new Date(`${t.ticket_date}T12:00:00`).toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" })}`;
-  page.drawText(clean(sub), { x: W - M - font.widthOfTextAtSize(clean(sub), 10), y: y - 34, size: 10, font, color: MUTED });
-  y -= 56;
-  page.drawRectangle({ x: M, y, width: W - M * 2, height: 2, color: ACCENT });
+  y = drawCoBrandLockup(
+    page,
+    font,
+    bold,
+    { companyName: co?.name, companyLogo: logo, ccLogo, contact: settings.contact, docTitle: "T&M ticket", docSubtitle: sub, accent: ACCENT },
+    y,
+  ).y;
 
   section("Job");
   row("Job", j ? `${j.job_number} · ${j.name}` : "-");

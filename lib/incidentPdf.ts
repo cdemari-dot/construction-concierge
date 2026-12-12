@@ -3,12 +3,15 @@ import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { clean, wrap, embed, download } from "@/lib/tmPdf";
 import { coBrand, loadDocSettings } from "@/lib/docSettings";
+import { drawCoBrandLockup } from "@/lib/pdf/brand";
+import { loadCcMark } from "@/lib/pdf/ccLogo";
 
 const TZ = "America/Toronto";
 const W = 612;
 const H = 792;
 const M = 48;
 const INK = rgb(0.1, 0.1, 0.12);
+const RED = rgb(0.8, 0.2, 0.2);
 const MUTED = rgb(0.42, 0.42, 0.46);
 const RULE = rgb(0.85, 0.85, 0.87);
 const when = (iso: string) => new Date(iso).toLocaleString("en-CA", { timeZone: TZ, dateStyle: "long", timeStyle: "short" });
@@ -32,9 +35,10 @@ export async function buildIncidentPdf(supabase: SupabaseClient, id: string): Pr
   pdf.setTitle("Incident report");
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const [logoBytes, sigBytes, ...photoBytes] = await Promise.all([
+  const [logoBytes, sigBytes, ccBytes, ...photoBytes] = await Promise.all([
     download(supabase, "company-logos", co?.logo_path),
     download(supabase, "signatures", `${r.company_id}/${r.job_id}/incident-${r.id}.png`),
+    loadCcMark(),
     ...((r.photo_paths ?? []) as string[]).map((p) => download(supabase, "incident-photos", p)),
   ]);
 
@@ -69,18 +73,22 @@ export async function buildIncidentPdf(supabase: SupabaseClient, id: string): Pr
   };
 
   const logo = logoBytes ? await embed(pdf, logoBytes) : null;
-  if (logo) {
-    const s = Math.min(110 / logo.width, 34 / logo.height);
-    page.drawImage(logo, { x: W - M - logo.width * s, y: y - logo.height * s, width: logo.width * s, height: logo.height * s });
-  }
-  y -= 14;
-  draw(coBrand(co?.name), M, 13, bold);
-  y -= 16;
-  if (settings.contact) draw(settings.contact, M, 9, font, MUTED);
-  y -= 28;
-  draw("INCIDENT REPORT", M, 20, bold);
-  y -= 8;
-  page.drawRectangle({ x: M, y, width: W - M * 2, height: 2, color: rgb(0.8, 0.2, 0.2) });
+  const ccLogo = ccBytes ? await embed(pdf, ccBytes) : null;
+  y = drawCoBrandLockup(
+    page,
+    font,
+    bold,
+    {
+      companyName: co?.name,
+      companyLogo: logo,
+      ccLogo,
+      contact: settings.contact,
+      docTitle: "Incident report",
+      docSubtitle: when(r.occurred_at),
+      accent: RED,
+    },
+    y,
+  ).y;
 
   section("Event");
   row("Type", String(r.incident_type));

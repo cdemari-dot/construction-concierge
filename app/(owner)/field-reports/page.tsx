@@ -56,9 +56,7 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
           {r.witness ? ` · Witness: ${r.witness}` : ""}
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <a className="cc-btn ghost sm" href={`/api/incident-pdf/${r.id}`} target="_blank" rel="noopener">
-            Full report (PDF)
-          </a>
+          <ExportPdf href={`/api/incident-pdf/${r.id}`} />
           <EmailIncidentButton id={r.id} defaultTo={myEmail} />
           {r.status === "open" && <ReportButton label="Mark closed" run={closeIncident.bind(null, r.id)} />}
         </div>
@@ -109,6 +107,7 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
             ))}
           </div>
         )}
+        <div><ExportPdf href={`/api/field-report-pdf/log/${r.id}`} /></div>
       </div>
     ));
     if (rows.length === 0) body = <Empty text="No daily logs yet." />;
@@ -131,11 +130,14 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
         <div style={{ fontSize: 12, color: "var(--mute)" }}>
           {r.hours} h · {fmt(r.materials_cost)} materials{r.authorized_by ? ` · authorized by ${r.authorized_by}` : ""}
         </div>
-        {r.change_order_id ? (
-          <Link href="/change-orders" className="cc-btn ghost sm" style={{ justifySelf: "start" }}>View change order</Link>
-        ) : (
-          <div><ReportButton label="Create change order" run={extraToChangeOrder.bind(null, r.id)} /></div>
-        )}
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <ExportPdf href={`/api/field-report-pdf/extra/${r.id}`} />
+          {r.change_order_id ? (
+            <Link href="/change-orders" className="cc-btn ghost sm">View change order</Link>
+          ) : (
+            <ReportButton label="Create change order" run={extraToChangeOrder.bind(null, r.id)} />
+          )}
+        </div>
       </div>
     ));
     if (rows.length === 0) body = <Empty text="No extras reported." />;
@@ -167,6 +169,7 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
           <img src={signed[i]!} alt="Superintendent signature" style={{ background: "#fff", borderRadius: 8, height: 64, justifySelf: "start", padding: 4 }} />
         )}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <ExportPdf href={`/api/tm-pdf/${r.id}`} />
           <Link href={`/field-reports/tm/${r.id}`} className="cc-btn lime sm">
             View / print sheet
           </Link>
@@ -186,7 +189,10 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
 
   return (
     <div>
-      <h1 className="display" style={{ fontSize: 22, marginBottom: 12 }}>Field Reports</h1>
+      <h1 className="display" style={{ fontSize: 22, marginBottom: 4 }}>Field Reports</h1>
+      <p style={{ color: "var(--mute)", fontSize: 13, marginBottom: 12 }}>
+        Export any report as a PDF. Your company logo is set beside the Construction Concierge mark.
+      </p>
       <div style={{ display: "flex", gap: 6, marginBottom: 14, flexWrap: "wrap" }}>
         {TABS.map((t) => (
           <Link key={t.key} href={`/field-reports?tab=${t.key}`} className={`cc-btn sm ${tab === t.key ? "" : "ghost"}`}>
@@ -201,4 +207,12 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
 
 function Empty({ text }: { text: string }) {
   return <div className="cc-card" style={{ color: "var(--mute)" }}>{text}</div>;
+}
+
+function ExportPdf({ href }: { href: string }) {
+  return (
+    <a className="cc-btn ghost sm" href={href} target="_blank" rel="noopener">
+      Export PDF
+    </a>
+  );
 }
