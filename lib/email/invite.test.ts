@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { INVITE_SITE, inviteLink, inviteMail } from "./invite";
+import { INVITE_SITE, inviteLink, inviteMail, inviteRecipients, senderRefused } from "./invite";
 
 const base = { fullName: "Sam Rivera", email: "sam@example.com", company: "Demstos", inviterName: "Chris" };
 
@@ -25,5 +25,16 @@ describe("invite mail", () => {
     const mail = inviteMail({ ...base, role: "pm" });
     assert.match(mail.html, /office app/);
     assert.equal(mail.link, `${INVITE_SITE}/accept-invite`);
+  });
+
+  it("copies the person who sent the invite", () => {
+    assert.deepEqual(inviteRecipients("sam@example.com", "chris@example.com"), { to: ["sam@example.com"], cc: ["chris@example.com"] });
+    assert.deepEqual(inviteRecipients("sam@example.com", "sam@example.com"), { to: ["sam@example.com"], cc: undefined });
+  });
+
+  it("treats an unverified Resend sender as a refusal", () => {
+    assert.equal(senderRefused(403), true);
+    assert.equal(senderRefused(422), true);
+    assert.equal(senderRefused(500), false);
   });
 });

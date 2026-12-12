@@ -85,7 +85,9 @@ export function InviteTeamForm() {
           try {
             const sent = await inviteTeamMember(formData);
             if (sent.emailed) {
-              setNotice(role === "foreman" ? `Invite emailed to ${email}. They set a password, sign in, and add CC Field to their home screen.` : `Invite emailed to ${email}.`);
+              setNotice(`Invite emailed to ${email}.${sent.copyTo ? ` A copy went to ${sent.copyTo}.` : ""}`);
+            } else if (sent.copyTo) {
+              setError(sent.emailError ?? `The invite was saved, and a copy went to ${sent.copyTo}.`);
             } else {
               setError(`Saved ${email}, but the email was not sent: ${sent.emailError} They can still open ${manual}.`);
             }
@@ -238,8 +240,8 @@ export function CrewRow({ profile, isSelf, rate }: { profile: Profile; isSelf: b
                   setEmailed(false);
                   try {
                     const sent = await resendTeamInvite(profile.id);
-                    if (!sent.emailed) setError(sent.emailError ?? "Email was not sent.");
-                    else setEmailed(true);
+                    if (sent.emailed) setEmailed(true);
+                    else setError(sent.emailError ?? "Email was not sent.");
                   } catch (e) {
                     setError(e instanceof Error ? e.message : "Failed");
                   }

@@ -31,7 +31,7 @@ export function GivePhoneLogin({ profileId }: { profileId: string }) {
           else if (!r.emailed) setMsg(`Saved. The email was not sent: ${r.emailError ?? "unknown error"}`);
           else {
             setOk(true);
-            setMsg("Invite emailed.");
+            setMsg(r.copyTo ? `Invite emailed. A copy went to ${r.copyTo}.` : "Invite emailed.");
           }
         });
       }}

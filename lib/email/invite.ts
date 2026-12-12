@@ -1,5 +1,5 @@
 import type { UserRole } from "@/lib/types/database";
-import { sendEmail } from "./send";
+import { sendEmailResult } from "./send";
 
 // Production site. An invite from a preview still has to open the real app.
 export const INVITE_SITE = "https://www.constructionconcierge.ai";
@@ -55,6 +55,17 @@ export function inviteMail(input: { role: UserRole | string; fullName: string; e
   };
 }
 
+// Who is mailed. The person who clicked Send is copied unless they are the invitee.
+export function inviteRecipients(invitee: string, inviter?: string | null): { to: string[]; cc?: string[] } {
+  const cc = inviter && inviter.toLowerCase() !== invitee.toLowerCase() ? [inviter] : undefined;
+  return { to: [invitee], cc };
+}
+
+// Resend refuses an unverified from-address with 403 or 422. The demo form already treats those as "use the test sender".
+export function senderRefused(status: number): boolean {
+  return status === 403 || status === 422;
+}
+
 export async function deliverInvite(input: {
   role: UserRole | string;
   fullName: string;
@@ -62,16 +73,36 @@ export async function deliverInvite(input: {
   company: string;
   inviterName: string;
   replyTo?: string | null;
-}): Promise<{ emailed: boolean; emailError?: string }> {
+}): Promise<{ emailed: boolean; emailError?: string; copyTo?: string }> {
   if (!process.env.RESEND_API_KEY) return { emailed: false, emailError: "Email is not set up yet (RESEND_API_KEY missing)." };
   const mail = inviteMail(input);
   const from = process.env.EMAIL_FROM || "Construction Concierge <hello@constructionconcierge.ai>";
   const replyTo = input.replyTo?.trim() || undefined;
-  const cc = replyTo && replyTo.toLowerCase() !== input.email.toLowerCase() ? [replyTo] : undefined;
-  try {
-    await sendEmail({ from, to: [input.email], cc, replyTo, subject: mail.subject, html: mail.html });
-    return { emailed: true };
-  } catch (e) {
-    return { emailed: false, emailError: e instanceof Error ? e.message : "Email failed." };
+  const { to, cc } = inviteRecipients(input.email, replyTo);
+  const branded = await sendEmailResult({ from, to, cc, replyTo, subject: mail.subject, html: mail.html });
+  if (branded.ok) return { emailed: true, copyTo: cc?.[0] };
+
+  // Same escape hatch as the demo form: until constructionconcierge.ai is verified, Resend's test
+  // sender can still deliver to the account inbox. Send the invite there so it can be forwarded.
+  if (senderRefused(branded.status)) {
+    const inbox = process.env.DEMO_REQUEST_TO || "hello@constructionconcierge.ai";
+    const targets = [...new Set([inbox, replyTo].filter((v): v is string => Boolean(v)))];
+    const note = `<p style="color:#666;font-size:13px">This copy came to you because the sending address is not verified in Resend yet, so it could not go straight to ${esc(input.email)}. Forward it, or verify the domain and use Resend email on Team.</p>`;
+    for (const addr of targets) {
+      const test = await sendEmailResult({
+        from: "Construction Concierge <onboarding@resend.dev>",
+        to: [addr],
+        subject: mail.subject,
+        html: mail.html + note,
+      });
+      if (!test.ok) continue;
+      const same = addr.toLowerCase() === input.email.toLowerCase();
+      return {
+        emailed: same,
+        copyTo: addr,
+        emailError: same ? undefined : `Resend has not verified the sending domain, so this went to ${addr} instead of ${input.email}. Forward that message, then verify the domain.`,
+      };
+    }
   }
+  return { emailed: false, emailError: branded.detail };
 }

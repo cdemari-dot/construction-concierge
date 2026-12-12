@@ -70,7 +70,7 @@ export async function addCrewMember(formData: FormData): Promise<{ name: string;
 // no auth_user_id yet — handle_new_auth_user claims it the moment that email
 // signs up at /accept-invite — and emails them the link. The invite is kept
 // even when the mailer fails, so it can be resent from Team.
-export async function inviteTeamMember(formData: FormData): Promise<{ emailed: boolean; emailError?: string }> {
+export async function inviteTeamMember(formData: FormData): Promise<{ emailed: boolean; emailError?: string; copyTo?: string }> {
   const user = await getCurrentUser();
   if (!user) throw new Error("Not signed in");
   if (user.profile.role !== "owner" && user.profile.role !== "pm") throw new Error("Only the owner or a PM can invite.");
@@ -107,7 +107,7 @@ export async function inviteTeamMember(formData: FormData): Promise<{ emailed: b
 }
 
 // Sends the invite email again for someone who has not created their login yet.
-export async function resendTeamInvite(profileId: string): Promise<{ emailed: boolean; emailError?: string }> {
+export async function resendTeamInvite(profileId: string): Promise<{ emailed: boolean; emailError?: string; copyTo?: string }> {
   const user = await getCurrentUser();
   if (!user) throw new Error("Not signed in");
   if (user.profile.role !== "owner" && user.profile.role !== "pm") throw new Error("Only the owner or a PM can invite.");
@@ -195,7 +195,7 @@ export async function cancelInvite(profileId: string) {
 // Attaches an email to an existing foreman and emails them the Field app link.
 // When they set a password at /accept-invite, the database links the new login
 // to this same record, so their PIN and hours stay with them.
-export async function givePhoneLogin(profileId: string, rawEmail: string): Promise<{ error?: string; emailed?: boolean; emailError?: string }> {
+export async function givePhoneLogin(profileId: string, rawEmail: string): Promise<{ error?: string; emailed?: boolean; emailError?: string; copyTo?: string }> {
   const user = await getCurrentUser();
   if (!user || (user.profile.role !== "owner" && user.profile.role !== "pm")) return { error: "Only the owner or a PM can do this." };
   const email = rawEmail.trim().toLowerCase();
