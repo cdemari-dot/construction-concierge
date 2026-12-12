@@ -6,11 +6,12 @@ import { StatCard } from "@/components/ui/StatCard";
 import { AnimatedValue } from "@/components/ui/AnimatedValue";
 import { Tag } from "@/components/ui/Tag";
 import { Dial } from "@/components/charts/Dial";
+import { ExportPdfLink } from "@/components/dashboard/ExportPdfLink";
 import { ReportButton } from "@/components/dashboard/ReportButton";
 import { setTmStatus } from "@/app/(owner)/field-reports/actions";
 import { buildForecast, firstNegativeWeek } from "@/lib/cashflow/forecast";
 import { fmt, fmtTime } from "@/lib/format";
-import type { Bid, Bill, CashFlowAssumptions, CompanyCashPosition, Invoice, Job, Profile, TmTicket, WhoIsClockedIn } from "@/lib/types/database";
+import type { Bid, Bill, CashFlowAssumptions, CompanyCashPosition, DailyLog, Extra, IncidentReport, Invoice, Job, Profile, TmTicket, WhoIsClockedIn } from "@/lib/types/database";
 
 export default async function DashboardPage() {
   if (!isSupabaseConfigured) {
@@ -26,7 +27,7 @@ export default async function DashboardPage() {
 
   const supabase = await createClient();
 
-  const [{ data: clockedIn }, { data: cashRows }, { data: jobs }, { data: invoiceRows }, { data: billRows }, { data: assumptionRow }, { data: crewRows }, { data: tmRows }, { data: bidRows }] = await Promise.all([
+  const [{ data: clockedIn }, { data: cashRows }, { data: jobs }, { data: invoiceRows }, { data: billRows }, { data: assumptionRow }, { data: crewRows }, { data: tmRows }, { data: bidRows }, { data: incidentRows }, { data: logRows }, { data: extraRows }, { data: recentTmRows }] = await Promise.all([
     supabase.from("who_is_clocked_in").select("*").order("clock_in_at", { ascending: false }),
     supabase.from("company_cash_position").select("*").maybeSingle(),
     supabase.from("jobs").select("*").order("created_at", { ascending: false }),
@@ -38,6 +39,10 @@ export default async function DashboardPage() {
     supabase.from("tm_tickets").select("*").in("status", ["signed", "sent_to_gc"]).order("signed_at", { ascending: true }),
     // Open bids (the table may not exist yet on an older database, so a failure is just "no bids").
     supabase.from("bids").select("*").in("stage", ["lead", "estimating", "submitted"]),
+    supabase.from("incident_reports").select("id, job_id, incident_type, occurred_at").order("occurred_at", { ascending: false }).limit(4),
+    supabase.from("daily_logs").select("id, job_id, log_date, work_performed").order("log_date", { ascending: false }).limit(4),
+    supabase.from("extras").select("id, job_id, description, created_at").order("created_at", { ascending: false }).limit(4),
+    supabase.from("tm_tickets").select("id, job_id, super_name, ticket_date, created_at").order("created_at", { ascending: false }).limit(4),
   ]);
 
   const cash = cashRows as CompanyCashPosition | null;
@@ -49,6 +54,50 @@ export default async function DashboardPage() {
   const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
   const followUpsDue = openBids.filter((b) => b.follow_up_on && b.follow_up_on <= todayStr);
   const jobLabel = new Map(jobList.map((j) => [j.id, `${j.job_number} ${j.name}`]));
+  const dayLabel = (iso: string) =>
+    new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "America/Toronto" });
+  const stamp = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "America/Toronto" });
+  const clip = (s: string, n = 72) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+  const recentReports = [
+    ...((incidentRows ?? []) as Pick<IncidentReport, "id" | "job_id" | "incident_type" | "occurred_at">[]).map((r) => ({
+      id: r.id,
+      sort: r.occurred_at,
+      kind: "Incident",
+      title: r.incident_type,
+      when: stamp(r.occurred_at),
+      job: jobLabel.get(r.job_id) ?? "Job",
+      href: `/api/incident-pdf/${r.id}`,
+    })),
+    ...((logRows ?? []) as Pick<DailyLog, "id" | "job_id" | "log_date" | "work_performed">[]).map((r) => ({
+      id: r.id,
+      sort: `${r.log_date}T12:00:00`,
+      kind: "Daily log",
+      title: clip((r.work_performed || "No work noted.").replace(/\s+/g, " ")),
+      when: dayLabel(r.log_date),
+      job: jobLabel.get(r.job_id) ?? "Job",
+      href: `/api/field-report-pdf/log/${r.id}`,
+    })),
+    ...((extraRows ?? []) as Pick<Extra, "id" | "job_id" | "description" | "created_at">[]).map((r) => ({
+      id: r.id,
+      sort: r.created_at,
+      kind: "Extra",
+      title: clip(r.description.replace(/\s+/g, " ")),
+      when: stamp(r.created_at),
+      job: jobLabel.get(r.job_id) ?? "Job",
+      href: `/api/field-report-pdf/extra/${r.id}`,
+    })),
+    ...((recentTmRows ?? []) as Pick<TmTicket, "id" | "job_id" | "super_name" | "ticket_date" | "created_at">[]).map((r) => ({
+      id: r.id,
+      sort: r.created_at,
+      kind: "T&M",
+      title: r.super_name,
+      when: dayLabel(r.ticket_date),
+      job: jobLabel.get(r.job_id) ?? "Job",
+      href: `/api/tm-pdf/${r.id}`,
+    })),
+  ]
+    .sort((a, b) => (a.sort < b.sort ? 1 : -1))
+    .slice(0, 8);
 
   const invoices = (invoiceRows ?? []) as Invoice[];
   const invoiced = invoices.reduce((s, i) => s + i.total_amount, 0);
@@ -124,7 +173,37 @@ export default async function DashboardPage() {
                     {t.status === "sent_to_gc" ? " · copy sent" : " · copy not sent yet"}
                   </div>
                 </div>
-                <ReportButton label="Mark billed" run={setTmStatus.bind(null, t.id, "billed")} />
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <ExportPdfLink href={`/api/tm-pdf/${t.id}`} />
+                  <ReportButton label="Mark billed" run={setTmStatus.bind(null, t.id, "billed")} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {recentReports.length > 0 && (
+        <section className="cc-card" style={{ marginBottom: 20 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
+            <b style={{ fontSize: 15 }}>Field reports</b>
+            <Link href="/field-reports" className="cc-btn sm">
+              Open field reports
+            </Link>
+          </div>
+          <div style={{ display: "grid", gap: 8 }}>
+            {recentReports.map((r) => (
+              <div
+                key={`${r.kind}-${r.id}`}
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", borderTop: "1px solid var(--line)", paddingTop: 8, fontSize: 13 }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <b>{r.job}</b>
+                  <div style={{ color: "var(--mute)", fontSize: 12 }}>
+                    {r.kind} · {r.when} · {r.title}
+                  </div>
+                </div>
+                <ExportPdfLink href={r.href} />
               </div>
             ))}
           </div>
