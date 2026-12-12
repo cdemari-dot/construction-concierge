@@ -63,6 +63,8 @@ export default async function AdminPage() {
   const invites = (data?.pending_invites ?? []) as Invite[];
   const unlinked = logins.filter((l) => !l.company);
   const neverSignedIn = logins.filter((l) => !l.last_sign_in_at);
+  // The count is "new since this request", so it has to read the clock while rendering.
+  // eslint-disable-next-line react-hooks/purity
   const week = Date.now() - 7 * 86400000;
   const newThisWeek = logins.filter((l) => new Date(l.created_at).getTime() > week).length;
 

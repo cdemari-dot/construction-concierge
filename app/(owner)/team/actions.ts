@@ -3,7 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/session";
+import { deliverInvite } from "@/lib/email/invite";
 import type { UserRole } from "@/lib/types/database";
+
+const INVITE_ROLES: UserRole[] = ["owner", "pm", "foreman", "kiosk"];
+
+async function companyName(supabase: Awaited<ReturnType<typeof createClient>>, companyId: string): Promise<string> {
+  const { data } = await supabase.from("companies").select("name").eq("id", companyId).maybeSingle();
+  return (data as { name?: string } | null)?.name?.trim() || "your company";
+}
 
 // Random 4-digit PIN that no active person in this company already uses
 // (checked through verify_worker_pin, since hashes can't be compared).
@@ -59,16 +67,28 @@ export async function addCrewMember(formData: FormData): Promise<{ name: string;
 }
 
 // Owner/PM: real login, invited by email. Creates a placeholder profile with
-// no auth_user_id yet — handle_new_auth_user (see CLAUDE.md) claims it the
-// moment that email signs up at /accept-invite.
-export async function inviteTeamMember(formData: FormData) {
+// no auth_user_id yet — handle_new_auth_user claims it the moment that email
+// signs up at /accept-invite — and emails them the link. The invite is kept
+// even when the mailer fails, so it can be resent from Team.
+export async function inviteTeamMember(formData: FormData): Promise<{ emailed: boolean; emailError?: string; copyTo?: string }> {
   const user = await getCurrentUser();
   if (!user) throw new Error("Not signed in");
+  if (user.profile.role !== "owner" && user.profile.role !== "pm") throw new Error("Only the owner or a PM can invite.");
   const supabase = await createClient();
 
-  const fullName = String(formData.get("full_name"));
+  const fullName = String(formData.get("full_name")).trim();
   const email = String(formData.get("email")).trim().toLowerCase();
   const role = String(formData.get("role")) as UserRole;
+  if (!fullName) throw new Error("Enter a name.");
+  if (!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(email)) throw new Error("Enter a valid email.");
+  if (!INVITE_ROLES.includes(role)) throw new Error("Pick a role.");
+
+  const { data: others } = await supabase.from("profiles").select("full_name, email, role, auth_user_id").not("email", "is", null);
+  const taken = (others ?? []).find((o) => String(o.email).toLowerCase() === email);
+  if (taken?.auth_user_id) {
+    throw new Error(`${email} already has a ${taken.role} login. Sign in with it and open the Field app. A second invite cannot be emailed to the same address.`);
+  }
+  if (taken) throw new Error(`That email is already used by ${taken.full_name}.`);
 
   const { error } = await supabase.from("profiles").insert({
     company_id: user.profile.company_id,
@@ -79,6 +99,38 @@ export async function inviteTeamMember(formData: FormData) {
   if (error) throw new Error(error.message);
 
   revalidatePath("/team");
+  return deliverInvite({
+    role,
+    fullName,
+    email,
+    company: await companyName(supabase, user.profile.company_id),
+    inviterName: user.profile.full_name,
+    replyTo: user.profile.email,
+  });
+}
+
+// Sends the invite email again for someone who has not created their login yet.
+export async function resendTeamInvite(profileId: string): Promise<{ emailed: boolean; emailError?: string; copyTo?: string }> {
+  const user = await getCurrentUser();
+  if (!user) throw new Error("Not signed in");
+  if (user.profile.role !== "owner" && user.profile.role !== "pm") throw new Error("Only the owner or a PM can invite.");
+  const supabase = await createClient();
+  const { data: p } = await supabase.from("profiles").select("full_name, email, role, auth_user_id, status").eq("id", profileId).maybeSingle();
+  if (!p?.email || p.auth_user_id) throw new Error("This person already has a login, or has no email to invite.");
+  if (p.status === "inactive") throw new Error("Reactivate them before sending an invite.");
+  const { data: siblings } = await supabase.from("profiles").select("role, email, auth_user_id").not("email", "is", null);
+  const existing = (siblings ?? []).find((o) => String(o.email).toLowerCase() === String(p.email).toLowerCase() && o.auth_user_id);
+  if (existing) {
+    throw new Error(`${p.email} already has a ${existing.role} login. Sign in with it, then open the Field app. A second password email cannot be sent to the same address.`);
+  }
+  return deliverInvite({
+    role: p.role,
+    fullName: p.full_name,
+    email: p.email,
+    company: await companyName(supabase, user.profile.company_id),
+    inviterName: user.profile.full_name,
+    replyTo: user.profile.email,
+  });
 }
 
 export async function changeWorkerPin(profileId: string): Promise<string> {
@@ -148,14 +200,16 @@ export async function cancelInvite(profileId: string) {
   revalidatePath("/team");
 }
 
-// Attaches an email to an existing foreman. When that email signs up at /accept-invite, the database
-// links the new login to this same record, so their PIN and hours stay with them.
-export async function givePhoneLogin(profileId: string, rawEmail: string): Promise<{ error?: string }> {
+// Attaches an email to an existing foreman and emails them the Field app link.
+// When they set a password at /accept-invite, the database links the new login
+// to this same record, so their PIN and hours stay with them.
+export async function givePhoneLogin(profileId: string, rawEmail: string): Promise<{ error?: string; emailed?: boolean; emailError?: string; copyTo?: string }> {
   const user = await getCurrentUser();
   if (!user || (user.profile.role !== "owner" && user.profile.role !== "pm")) return { error: "Only the owner or a PM can do this." };
   const email = rawEmail.trim().toLowerCase();
   if (!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(email)) return { error: "Enter a valid email." };
   const supabase = await createClient();
+  const { data: person } = await supabase.from("profiles").select("full_name").eq("id", profileId).maybeSingle();
   const { data: others } = await supabase.from("profiles").select("full_name, email").not("email", "is", null);
   const taken = (others ?? []).find((o) => String(o.email).toLowerCase() === email);
   if (taken) return { error: `That email is already used by ${taken.full_name}.` };
@@ -169,5 +223,13 @@ export async function givePhoneLogin(profileId: string, rawEmail: string): Promi
   if (error) return { error: error.message };
   if (!data?.length) return { error: "That person already has a login or is not a foreman." };
   revalidatePath("/team");
-  return {};
+  const sent = await deliverInvite({
+    role: "foreman",
+    fullName: person?.full_name ?? "there",
+    email,
+    company: await companyName(supabase, user.profile.company_id),
+    inviterName: user.profile.full_name,
+    replyTo: user.profile.email,
+  });
+  return sent;
 }

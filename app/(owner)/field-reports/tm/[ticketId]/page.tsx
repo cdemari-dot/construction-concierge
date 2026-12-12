@@ -13,6 +13,41 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-CA", { timeZ
 const longDate = (ymd: string) => new Date(`${ymd}T12:00:00`).toLocaleDateString("en-CA", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
 const qty = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, ""));
 
+function Field({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
+  return (
+    <div className={`tm-cell${wide ? " wide" : ""}`}>
+      <small>{label}</small>
+      <b>{children || "—"}</b>
+    </div>
+  );
+}
+
+function LineTable({ rows, empty }: { rows: TmLine[]; empty: string }) {
+  if (rows.length === 0) return <p className="tm-muted">{empty}</p>;
+  return (
+    <table className="tm-table">
+      <thead>
+        <tr>
+          <th style={{ width: 34 }}>#</th>
+          <th>Description</th>
+          <th style={{ textAlign: "right", width: 90 }}>Quantity</th>
+          <th style={{ width: 80 }}>Unit</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => (
+          <tr key={i}>
+            <td>{i + 1}</td>
+            <td>{r.item}</td>
+            <td style={{ textAlign: "right" }}>{qty(r.qty)}</td>
+            <td>{r.unit}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 // A printable, form-style T&M ticket. Quantities only, no prices or pay rates, so it is safe to hand to the GC.
 // Header is co-branded: the company's own logo x Construction Concierge.
 export default async function TmSheetPage({ params }: { params: Promise<{ ticketId: string }> }) {
@@ -72,39 +107,6 @@ export default async function TmSheetPage({ params }: { params: Promise<{ ticket
   const materials = (ticket.materials ?? []) as TmLine[];
   const generated = new Date().toLocaleString("en-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" });
   const canEditLogo = me && (me.profile.role === "owner" || me.profile.role === "pm");
-
-  const Field = ({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) => (
-    <div className={`tm-cell${wide ? " wide" : ""}`}>
-      <small>{label}</small>
-      <b>{children || "—"}</b>
-    </div>
-  );
-
-  const LineTable = ({ rows, empty }: { rows: TmLine[]; empty: string }) =>
-    rows.length === 0 ? (
-      <p className="tm-muted">{empty}</p>
-    ) : (
-      <table className="tm-table">
-        <thead>
-          <tr>
-            <th style={{ width: 34 }}>#</th>
-            <th>Description</th>
-            <th style={{ textAlign: "right", width: 90 }}>Quantity</th>
-            <th style={{ width: 80 }}>Unit</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={i}>
-              <td>{i + 1}</td>
-              <td>{r.item}</td>
-              <td style={{ textAlign: "right" }}>{qty(r.qty)}</td>
-              <td>{r.unit}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    );
 
   return (
     <div>

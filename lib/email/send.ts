@@ -19,9 +19,9 @@ export function senderAddress(): string {
   return /<([^>]+)>/.exec(raw)?.[1] ?? raw;
 }
 
-export async function sendEmail(mail: OutgoingEmail): Promise<void> {
+export async function sendEmailResult(mail: OutgoingEmail): Promise<{ ok: true } | { ok: false; status: number; detail: string }> {
   const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) throw new Error("Email is not set up yet (RESEND_API_KEY missing).");
+  if (!apiKey) return { ok: false, status: 0, detail: "Email is not set up yet (RESEND_API_KEY missing)." };
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
@@ -35,5 +35,11 @@ export async function sendEmail(mail: OutgoingEmail): Promise<void> {
       attachments: mail.attachments,
     }),
   });
-  if (!res.ok) throw new Error(`Email failed (${res.status}): ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) return { ok: false, status: res.status, detail: `Email failed (${res.status}): ${(await res.text()).slice(0, 200)}` };
+  return { ok: true };
+}
+
+export async function sendEmail(mail: OutgoingEmail): Promise<void> {
+  const result = await sendEmailResult(mail);
+  if (!result.ok) throw new Error(result.detail);
 }

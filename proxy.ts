@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { foremanSignInPath, kioskLoginNext } from "@/lib/auth/entry";
 import { homeFor } from "@/lib/auth/home";
 import type { UserRole } from "@/lib/types/database";
 import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "@/lib/supabase/env";
@@ -48,12 +49,19 @@ export async function proxy(request: NextRequest) {
 
   if (!user) {
     if (!isPublic && pathname !== "/") {
-      if (/^\/m(\/|$)/.test(pathname) && request.cookies.has("cc-device")) return redirectTo(request, "/crew");
-      const field = /^\/(m|kiosk)(\/[A-Za-z0-9-]*)?$/.test(pathname);
-      // The destination rides in the address too, for browsers that drop the cookie (home screen apps, scanners).
-      const login = field ? NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(pathname)}`, request.url)) : redirectTo(request, "/login");
-      // Remember which field app they were opening, so signing in takes them there and not to the dashboard.
-      if (/^\/(m|kiosk|admin)(\/|$)/.test(pathname)) login.cookies.set("cc-next", pathname, { path: "/", maxAge: 600, sameSite: "lax" });
+      // The Field PWA opens at /m. With no session, the foreman sign-in is /crew
+      // (PIN, or the office QR), whether or not this browser still has the device
+      // cookie. Office routes and Crew Punch stay on the email login.
+      if (foremanSignInPath(pathname)) {
+        const url = request.nextUrl.clone();
+        url.pathname = "/crew";
+        url.search = "";
+        return NextResponse.redirect(url);
+      }
+      const next = kioskLoginNext(pathname);
+      // The kiosk destination rides in the address too, for browsers that drop the cookie (home screen apps, scanners).
+      const login = next ? NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(next)}`, request.url)) : redirectTo(request, "/login");
+      if (next || /^\/admin(\/|$)/.test(pathname)) login.cookies.set("cc-next", next ?? pathname, { path: "/", maxAge: 600, sameSite: "lax" });
       return login;
     }
     return response;
