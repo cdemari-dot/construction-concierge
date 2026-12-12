@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { GivePhoneLogin } from "./GivePhoneLogin";
-import { addCrewMember, cancelInvite, changeWorkerPin, resetKioskCode, deactivateCrewMember, reactivateCrewMember, inviteTeamMember, setPayRate } from "@/app/(owner)/team/actions";
+import { addCrewMember, cancelInvite, changeWorkerPin, resetKioskCode, deactivateCrewMember, reactivateCrewMember, inviteTeamMember, resendTeamInvite, setPayRate } from "@/app/(owner)/team/actions";
 import type { Profile } from "@/lib/types/database";
 
 const inputStyle: React.CSSProperties = {
@@ -80,11 +80,15 @@ export function InviteTeamForm() {
           setError(null);
           setNotice(null);
           const email = String(formData.get("email"));
+          const role = String(formData.get("role"));
+          const manual = role === "kiosk" ? "constructionconcierge.ai/accept-invite?kiosk=1" : "constructionconcierge.ai/accept-invite";
           try {
-            await inviteTeamMember(formData);
-            setNotice(formData.get("role") === "kiosk"
-              ? `Invited. On the iPad open /accept-invite?kiosk=1 and enter ${email}. A 6-digit login code is made for it.`
-              : `Invited. Tell them to sign up at /accept-invite using ${email} — that links them to this company automatically.`);
+            const sent = await inviteTeamMember(formData);
+            if (sent.emailed) {
+              setNotice(role === "foreman" ? `Invite emailed to ${email}. They set a password, sign in, and add CC Field to their home screen.` : `Invite emailed to ${email}.`);
+            } else {
+              setError(`Saved ${email}, but the email was not sent: ${sent.emailError} They can still open ${manual}.`);
+            }
             (document.getElementById("invite-form") as HTMLFormElement)?.reset();
           } catch (e) {
             setError(e instanceof Error ? e.message : "Failed to invite");
@@ -117,6 +121,7 @@ export function InviteTeamForm() {
 
 export function CrewRow({ profile, isSelf, rate }: { profile: Profile; isSelf: boolean; rate: number | null }) {
   const [newPin, setNewPin] = useState<string | null>(null);
+  const [emailed, setEmailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const hasLogin = profile.role === "owner" || profile.role === "pm";
@@ -133,13 +138,14 @@ export function CrewRow({ profile, isSelf, rate }: { profile: Profile; isSelf: b
         </span>
         <div style={{ color: "var(--mute)", fontSize: 11.5 }}>
           {profile.email?.endsWith("@pin.constructionconcierge.ai") ? "Signs in with PIN" : profile.email ?? profile.phone ?? "no email or phone on file"}
-          {profile.role === "foreman" && profile.email && !profile.auth_user_id && (
-            <div>Waiting: they open constructionconcierge.ai/accept-invite with this email and set a password.</div>
+          {profile.email && !profile.auth_user_id && (
+            <div>Waiting on their password. Use Resend email if the invite did not arrive.</div>
           )}
         </div>
       </div>
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
         {error && <span style={{ color: "var(--red)", fontSize: 11.5 }}>{error}</span>}
+        {emailed && !error && <span style={{ fontSize: 11.5 }}>Email sent</span>}
         {(
           <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }} title="Loaded cost per hour: wage plus payroll burden. Only Owner/PM can see this.">
             {rate == null && !rateSaved && <span className="cc-tag amber">no rate set</span>}
@@ -221,24 +227,46 @@ export function CrewRow({ profile, isSelf, rate }: { profile: Profile; isSelf: b
         )}
         {profile.role === "foreman" && profile.status === "active" && !profile.email && !profile.auth_user_id && <GivePhoneLogin profileId={profile.id} />}
         {profile.email && !profile.auth_user_id && !isSelf && (
-          <button
-            className="cc-btn ghost sm"
-            disabled={pending}
-            onClick={() => {
-              if (!window.confirm(`Cancel the invite for ${profile.email}? They won't be able to sign up. An existing crew member keeps their PIN and hours.`)) return;
-              startTransition(async () => {
-                setError(null);
-                try {
-                  await cancelInvite(profile.id);
-                } catch (e) {
-                  setError(e instanceof Error ? e.message : "Failed");
-                }
-              });
-            }}
-            type="button"
-          >
-            Cancel invite
-          </button>
+          <>
+            <button
+              className="cc-btn sm"
+              disabled={pending}
+              type="button"
+              onClick={() =>
+                startTransition(async () => {
+                  setError(null);
+                  setEmailed(false);
+                  try {
+                    const sent = await resendTeamInvite(profile.id);
+                    if (!sent.emailed) setError(sent.emailError ?? "Email was not sent.");
+                    else setEmailed(true);
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : "Failed");
+                  }
+                })
+              }
+            >
+              Resend email
+            </button>
+            <button
+              className="cc-btn ghost sm"
+              disabled={pending}
+              onClick={() => {
+                if (!window.confirm(`Cancel the invite for ${profile.email}? They won't be able to sign up. An existing crew member keeps their PIN and hours.`)) return;
+                startTransition(async () => {
+                  setError(null);
+                  try {
+                    await cancelInvite(profile.id);
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : "Failed");
+                  }
+                });
+              }}
+              type="button"
+            >
+              Cancel invite
+            </button>
+          </>
         )}
         {profile.status === "inactive" && (
           <button className="cc-btn sm" disabled={pending} type="button" onClick={() => startTransition(() => reactivateCrewMember(profile.id))}>
