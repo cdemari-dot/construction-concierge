@@ -3,6 +3,8 @@ import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { clean, wrap, embed, download } from "@/lib/tmPdf";
 import { coBrand, loadDocSettings } from "@/lib/docSettings";
+import { drawCoBrandLockup } from "@/lib/pdf/brand";
+import { loadCcMark } from "@/lib/pdf/ccLogo";
 
 // PDFs for daily logs and extras. (Incidents and T&M tickets have their own, in incidentPdf.ts and tmPdf.ts.)
 
@@ -48,8 +50,9 @@ async function render(supabase: SupabaseClient, r: Report): Promise<{ bytes: Uin
   pdf.setProducer("Construction Concierge");
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const [logoBytes, ...photoBytes] = await Promise.all([
+  const [logoBytes, ccBytes, ...photoBytes] = await Promise.all([
     download(supabase, "company-logos", co?.logo_path),
+    loadCcMark(),
     ...r.photos.paths.map((p) => download(supabase, r.photos.bucket, p)),
   ]);
 
@@ -65,20 +68,22 @@ async function render(supabase: SupabaseClient, r: Report): Promise<{ bytes: Uin
   const draw = (s: string, x: number, size = 10, f = font, color = INK) => page.drawText(clean(s), { x, y, size, font: f, color });
 
   const logo = logoBytes ? await embed(pdf, logoBytes) : null;
-  if (logo) {
-    const s = Math.min(110 / logo.width, 34 / logo.height);
-    page.drawImage(logo, { x: W - M - logo.width * s, y: y - logo.height * s, width: logo.width * s, height: logo.height * s });
-  }
-  y -= 14;
-  draw(coBrand(co?.name), M, 13, bold);
-  y -= 16;
-  if (settings.contact) draw(settings.contact, M, 9, font, MUTED);
-  y -= 28;
-  draw(r.title.toUpperCase(), M, 20, bold);
-  y -= 16;
-  draw(r.date, M, 10, font, MUTED);
-  y -= 10;
-  page.drawRectangle({ x: M, y, width: W - M * 2, height: 2, color: ACCENT });
+  const ccLogo = ccBytes ? await embed(pdf, ccBytes) : null;
+  y = drawCoBrandLockup(
+    page,
+    font,
+    bold,
+    {
+      companyName: co?.name,
+      companyLogo: logo,
+      ccLogo,
+      contact: settings.contact,
+      docTitle: r.title,
+      docSubtitle: r.date,
+      accent: ACCENT,
+    },
+    y,
+  ).y;
 
   const job_: Section = {
     title: "Job",

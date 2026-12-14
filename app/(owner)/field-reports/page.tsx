@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SetupBanner } from "@/components/ui/SetupBanner";
 import { Tag } from "@/components/ui/Tag";
+import { ExportPdfLink } from "@/components/dashboard/ExportPdfLink";
 import { ReportButton } from "@/components/dashboard/ReportButton";
 import { EmailIncidentButton } from "@/components/dashboard/EmailIncidentButton";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -57,7 +58,7 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
           {r.witness ? ` · Witness: ${r.witness}` : ""}
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <PdfLink href={`/api/incident-pdf/${r.id}`} />
+          <ExportPdfLink href={`/api/incident-pdf/${r.id}`} />
           <EmailIncidentButton id={r.id} defaultTo={myEmail} />
           {r.status === "open" && <ReportButton label="Mark closed" run={closeIncident.bind(null, r.id)} />}
         </div>
@@ -109,7 +110,7 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
             ))}
           </div>
         )}
-        <PdfLink href={`/api/report-pdf/log/${r.id}`} />
+        <div><ExportPdfLink href={`/api/report-pdf/log/${r.id}`} solid /></div>
       </div>
     ));
     if (rows.length === 0) body = <Empty text="No daily logs yet." />;
@@ -133,7 +134,7 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
           {r.hours} h · {fmt(r.materials_cost)} materials{r.authorized_by ? ` · authorized by ${r.authorized_by}` : ""}
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <PdfLink href={`/api/report-pdf/extra/${r.id}`} />
+          <ExportPdfLink href={`/api/report-pdf/extra/${r.id}`} />
           {r.change_order_id ? (
             <Link href="/change-orders" className="cc-btn ghost sm">View change order</Link>
           ) : (
@@ -171,10 +172,10 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
           <img src={signed[i]!} alt="Superintendent signature" style={{ background: "#fff", borderRadius: 8, height: 64, justifySelf: "start", padding: 4 }} />
         )}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <ExportPdfLink href={`/api/tm-pdf/${r.id}`} />
           <Link href={`/field-reports/tm/${r.id}`} className="cc-btn lime sm">
             View / print sheet
           </Link>
-          <PdfLink href={`/api/tm-pdf/${r.id}`} />
           {r.super_signature_path && (r.status === "signed" || r.status === "sent_to_gc") && (
             <ReportButton
               label={r.status === "signed" ? "Email client + PM copies" : "Email again (client + PM)"}
@@ -191,7 +192,10 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
 
   return (
     <div>
-      <h1 className="display" style={{ fontSize: 22, marginBottom: 12 }}>Field Reports</h1>
+      <h1 className="display" style={{ fontSize: 22, marginBottom: 4 }}>Field Reports</h1>
+      <p style={{ color: "var(--mute)", fontSize: 13, marginBottom: 12 }}>
+        Export any report as a PDF. Your company logo is set beside the Construction Concierge mark.
+      </p>
       <div style={{ display: "flex", gap: 6, marginBottom: 14, flexWrap: "wrap" }}>
         {TABS.map((t) => (
           <Link key={t.key} href={`/field-reports?tab=${t.key}`} className={`cc-btn sm ${tab === t.key ? "" : "ghost"}`}>
@@ -201,14 +205,6 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
       </div>
       <div style={{ display: "grid", gap: 10, maxWidth: 760 }}>{body}</div>
     </div>
-  );
-}
-
-function PdfLink({ href }: { href: string }) {
-  return (
-    <a className="cc-btn ghost sm" style={{ justifySelf: "start" }} href={href} target="_blank" rel="noopener">
-      PDF
-    </a>
   );
 }
 

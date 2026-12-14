@@ -36,6 +36,7 @@ export function TodayView({ me, firstName, week, onOpenSite, onGo }: { me: strin
   const [di, setDi] = useState(todayIdx);
   const [si, setSi] = useState(0);
   const [wx, setWx] = useState<JobWeather | null>(null);
+  const [logHit, setLogHit] = useState<{ jobId: string; date: string; id: string } | null>(null);
   const [sb] = useState(() => createClient());
 
   const day = week.days[di];
@@ -47,6 +48,26 @@ export function TodayView({ me, firstName, week, onOpenSite, onGo }: { me: strin
     if (!first || first.lat == null || first.lon == null) return;
     fetchJobWeather(first.lat, first.lon).then(setWx).catch(() => {});
   }, [first]);
+
+  const logId = site && logHit && logHit.jobId === site.jobId && logHit.date === day.date ? logHit.id : null;
+  useEffect(() => {
+    if (!site) return;
+    const jobId = site.jobId;
+    const date = day.date;
+    let cancelled = false;
+    sb.from("daily_logs")
+      .select("id")
+      .eq("job_id", jobId)
+      .eq("log_date", date)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (cancelled) return;
+        setLogHit(data?.id ? { jobId, date, id: data.id as string } : null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sb, site, day.date]);
 
   const nowMin = torontoMinutes(new Date());
   const status = (c: SiteDay["crew"][number]): { text: string; kind: "ok" | "warn" | "mute" | "bad" } => {
@@ -171,6 +192,11 @@ export function TodayView({ me, firstName, week, onOpenSite, onGo }: { me: strin
           <button type="button" className="fa-btn" style={{ marginTop: 12 }} onClick={() => onOpenSite(site.jobId)}>
             Open this site
           </button>
+          {logId && (
+            <a className="fa-btn go" href={`/api/field-report-pdf/log/${logId}`} target="_blank" rel="noopener" style={{ display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>
+              Export PDF
+            </a>
+          )}
         </div>
       )}
 

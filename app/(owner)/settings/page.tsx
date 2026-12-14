@@ -15,7 +15,7 @@ export default async function SettingsPage() {
   return (
     <div style={{ maxWidth: 620, display: "grid", gap: 14 }}>
       <h1 className="display" style={{ fontSize: 28 }}>Company &amp; documents</h1>
-      <p style={{ color: "var(--mute)", fontSize: 13.5 }}>What appears on your T&amp;M tickets and incident reports.</p>
+      <p style={{ color: "var(--mute)", fontSize: 13.5 }}>Your logo and contact line appear on field-report PDFs: daily logs, extras, T&amp;M tickets and incident reports.</p>
       <DocSettingsForm initial={{ name: co?.name ?? "", contact: s.contact, terms: s.terms }} />
       <div className="cc-card cc-in" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
         <LogoUpload companyId={user.profile.company_id} hasLogo={!!co?.logo_path} />

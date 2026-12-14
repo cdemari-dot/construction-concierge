@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -116,19 +117,27 @@ export default async function TmSheetPage({ params }: { params: Promise<{ ticket
         </Link>
         <PrintButton />
         <a href={`/api/tm-pdf/${ticket.id}`} target="_blank" rel="noopener" className="cc-btn sm">
-          Download PDF (photos, signature, GPS)
+          Export PDF
         </a>
         {canEditLogo && <LogoUpload companyId={ticket.company_id} hasLogo={!!logo} />}
-              </div>
+      </div>
 
       <article className="tm-sheet">
         <header className="tm-letterhead">
           <div className="tm-brand">
-            {logo && (
-              // Signed URL from private storage, not a static asset.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img className="tm-logo" src={logo} alt={co?.name ?? "Company logo"} />
-            )}
+            <div className="tm-lockup">
+              {logo ? (
+                // Signed URL from private storage, not a static asset.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="tm-logo" src={logo} alt={co?.name ?? "Company logo"} />
+              ) : (
+                <span className="tm-co-name">{co?.name?.trim() || "Contractor"}</span>
+              )}
+              <span className="tm-x" aria-hidden="true">
+                ×
+              </span>
+              <Image className="tm-cc-mark" src="/brand/logo-mark.png" alt="Construction Concierge" width={36} height={36} />
+            </div>
             <div className="tm-wordmark">{coBrand(co?.name)}</div>
             {docs.contact && <span className="tm-cc-text">{docs.contact}</span>}
           </div>

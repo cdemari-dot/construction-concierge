@@ -37,6 +37,27 @@ export function DailyLogForm({
   const [ok, setOk] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [logId, setLogId] = useState<string | null>(null);
+
+  // Today's log is already on file: show it, and offer the PDF without making them save again.
+  useEffect(() => {
+    let cancelled = false;
+    createClient()
+      .from("daily_logs")
+      .select("id, work_performed, delays")
+      .eq("job_id", jobId)
+      .eq("log_date", todayToronto())
+      .maybeSingle()
+      .then(({ data }) => {
+        if (cancelled || !data) return;
+        setLogId(data.id as string);
+        if (typeof data.work_performed === "string") setWorkPerformed(data.work_performed);
+        if (typeof data.delays === "string") setDelays(data.delays);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [jobId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,7 +142,7 @@ export function DailyLogForm({
       photoPaths.push(path);
     }
 
-    const { error: e } = await supabase.from("daily_logs").upsert(
+    const { data: saved, error: e } = await supabase.from("daily_logs").upsert(
       {
         company_id: companyId,
         job_id: jobId,
@@ -143,12 +164,13 @@ export function DailyLogForm({
         containers: containers.filter((c) => c.type.trim() && c.qty > 0),
       },
       { onConflict: "job_id,log_date" },
-    );
+    ).select("id").maybeSingle();
     setBusy(false);
     if (e) {
       setError(`Not saved: ${e.message}`);
       return;
     }
+    if (saved?.id) setLogId(saved.id as string);
     photos.forEach((p) => URL.revokeObjectURL(p.url));
     setPhotos([]);
     setOk("Daily log saved. Nice work today!");
@@ -160,6 +182,11 @@ export function DailyLogForm({
         Today&apos;s log
       </Title>
       <Notice ok={ok} error={error} />
+      {logId && (
+        <a className="fa-btn" href={`/api/field-report-pdf/log/${logId}`} target="_blank" rel="noopener" style={{ display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>
+          Export PDF
+        </a>
+      )}
 
       <div className="cc-card" style={{ margin: "16px 0 0", display: "flex", alignItems: "center", gap: 12 }}>
         <span style={{ color: "var(--cyan)", display: "grid" }}>
