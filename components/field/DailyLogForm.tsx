@@ -52,7 +52,7 @@ export function DailyLogForm({
     };
   }, [jobId]);
 
-  // 1. Find the job site.
+  // 1. Find the job site from its address. Weather and the hospital are for that spot, not the phone's GPS.
   useEffect(() => {
     let cancelled = false;
     siteLocation(jobId)
@@ -72,12 +72,7 @@ export function DailyLogForm({
 
   // 2. Weather and nearest hospital for that place.
   useEffect(() => {
-    if (!placeChecked) return;
-    if (!here) {
-      setWeatherState("none");
-      setHospitalState("none");
-      return;
-    }
+    if (!placeChecked || !here) return;
     let cancelled = false;
     fetchJobWeather(here.lat, here.lon)
       .then((w) => {
@@ -101,6 +96,9 @@ export function DailyLogForm({
       cancelled = true;
     };
   }, [placeChecked, here]);
+
+  const showWeather = !placeChecked ? "loading" : !here ? "none" : weatherState;
+  const showHospital = !placeChecked ? "loading" : !here ? "none" : hospitalState;
 
   async function submit() {
     setBusy(true);
@@ -178,8 +176,8 @@ export function DailyLogForm({
           <Icon name="cloud" size={32} />
         </span>
         <div style={{ fontSize: 15, lineHeight: 1.4 }}>
-          {weatherState === "loading" && "Finding the job site and the weather…"}
-          {weatherState === "ok" && weather && (
+          {showWeather === "loading" && "Finding the job site and the weather…"}
+          {showWeather === "ok" && weather && (
             <>
               <b>
                 {weather.summary}, {weather.tempC}°C
@@ -189,8 +187,8 @@ export function DailyLogForm({
               </div>
             </>
           )}
-          {weatherState === "failed" && "Couldn't get the weather right now. Your log will save without it."}
-          {weatherState === "none" && "This job has no address that can be found on the map. The office can fix the job's address."}
+          {showWeather === "failed" && "Couldn't get the weather right now. Your log will save without it."}
+          {showWeather === "none" && "This job has no address that can be found on the map. The office can fix the job's address."}
         </div>
       </div>
 
@@ -199,10 +197,10 @@ export function DailyLogForm({
         <div style={{ color: "var(--mute)", fontSize: 13, marginBottom: 4 }}>
           From {siteAddress ?? "the job site"} · in an emergency call 911
         </div>
-        {hospitalState === "loading" && "Looking up the closest hospital…"}
-        {hospitalState === "failed" && "Couldn't look up the hospital right now. Your log will save without it."}
-        {hospitalState === "none" && "No hospital found near this location."}
-        {hospitalState === "ok" && hospital && (
+        {showHospital === "loading" && "Looking up the closest hospital…"}
+        {showHospital === "failed" && "Couldn't look up the hospital right now. Your log will save without it."}
+        {showHospital === "none" && "No hospital found near this location."}
+        {showHospital === "ok" && hospital && (
           <>
             <b>{hospital.name}</b>
             <div style={{ color: "var(--mute)", fontSize: 13 }}>
@@ -276,8 +274,8 @@ export function DailyLogForm({
       />
       <div className="fa-help">Take a photo or pick one. They are saved with the log and the office sees them.</div>
 
-      <button className="fa-btn go" disabled={busy || !workPerformed.trim() || !placeChecked || hospitalState === "loading"} onClick={submit} type="button">
-        {busy ? "Saving…" : !placeChecked || hospitalState === "loading" ? "Finding the job site…" : "Save today's log"}
+      <button className="fa-btn go" disabled={busy || !workPerformed.trim() || showHospital === "loading"} onClick={submit} type="button">
+        {busy ? "Saving…" : showHospital === "loading" ? "Finding the job site…" : "Save today's log"}
       </button>
     </div>
   );

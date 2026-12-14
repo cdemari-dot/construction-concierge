@@ -3,15 +3,16 @@
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 
-export function QrLink({ path, label, hint, secret }: { path: string; label: string; hint?: string; secret?: boolean }) {
+export function QrLink({ path, origin, label, hint, secret }: { path: string; origin: string; label: string; hint?: string; secret?: boolean }) {
   const [copied, setCopied] = useState(false);
-  // Built in the browser so it's right on any domain (localhost, the vercel.app preview, the real site).
-  const url = typeof window === "undefined" ? path : `${window.location.origin}${path}`;
+  // Origin comes from the request, so the first paint is already an absolute URL.
+  // A relative path does not open the site when a phone scans it.
+  const url = origin ? `${origin}${path}` : "";
 
   return (
     <div className="cc-card" style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
-      <div style={{ background: "#fff", padding: 8, borderRadius: 10, lineHeight: 0 }}>
-        <QRCodeSVG value={url} size={112} />
+      <div style={{ background: "#fff", padding: 8, borderRadius: 10, lineHeight: 0, width: 128, height: 128 }}>
+        {url ? <QRCodeSVG value={url} size={112} /> : null}
       </div>
       <div style={{ flex: 1, minWidth: 180 }}>
         <b>{label}</b>
@@ -28,12 +29,16 @@ export function QrLink({ path, label, hint, secret }: { path: string; label: str
           <button
             className="cc-btn ghost sm"
             type="button"
+            disabled={!url}
             onClick={async () => {
+              if (!url) return;
               try {
                 await navigator.clipboard.writeText(url);
                 setCopied(true);
                 setTimeout(() => setCopied(false), 1800);
-              } catch {}
+              } catch {
+                setCopied(false);
+              }
             }}
           >
             {copied ? "Copied" : "Copy link"}

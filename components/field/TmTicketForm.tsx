@@ -60,8 +60,8 @@ export function TmTicketForm({ companyId, jobId, createdBy }: { companyId: strin
   // GPS of where the ticket is filled in, printed on the PDF with a map link.
   useEffect(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setGpsNote("Location not available on this device.");
-      return;
+      const id = window.setTimeout(() => setGpsNote("Location not available on this device."), 0);
+      return () => window.clearTimeout(id);
     }
     const id = navigator.geolocation.watchPosition(
       (p) => {

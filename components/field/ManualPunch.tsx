@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { todayToronto } from "@/lib/today";
 
@@ -23,6 +23,16 @@ interface Open {
 }
 
 const hm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+
+// Empty time means "right now". A typed time later than now is rejected.
+function chosenTime(time: string, nowMs = Date.now()): Date | null {
+  if (!time) return new Date(nowMs);
+  const [h, m] = time.split(":").map(Number);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+  const d = new Date(nowMs);
+  d.setHours(h, m, 0, 0);
+  return d.getTime() > nowMs ? null : d;
+}
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" });
 const missingColumn = (m: string) => /manual_(in|out)_by|schema cache/i.test(m);
 
@@ -46,23 +56,11 @@ export function ManualPunch({ supabase, sites, me, preferredSite }: { supabase: 
     setEntries((e.data ?? []) as Open[]);
   }, [supabase]);
 
-  useEffect(() => {
-    if (open) load();
-  }, [open, load]);
-
   const site = sites.find((s) => s.id === siteId) ?? sites[0];
   if (!site) return null;
 
-  function when(): Date | null {
-    if (!time) return new Date();
-    const [h, m] = time.split(":").map(Number);
-    const d = new Date();
-    d.setHours(h, m, 0, 0);
-    return d.getTime() > Date.now() ? null : d;
-  }
-
   async function punch(person: Person, entry: Open | undefined) {
-    const at = when();
+    const at = chosenTime(time);
     if (!at) return setMsg({ ok: false, text: "That time is still in the future." });
     if (entry && at.getTime() < Date.parse(entry.clock_in_at)) return setMsg({ ok: false, text: `${person.full_name} clocked in at ${clock(entry.clock_in_at)}. Pick a later time.` });
     if (!window.confirm(`${entry ? "Clock OUT" : "Clock IN"} ${person.full_name} at ${hm(at)}?`)) return;
@@ -87,7 +85,15 @@ export function ManualPunch({ supabase, sites, me, preferredSite }: { supabase: 
 
   if (!open)
     return (
-      <button type="button" className="fa-btn quiet" style={{ marginBottom: 14 }} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className="fa-btn quiet"
+        style={{ marginBottom: 14 }}
+        onClick={() => {
+          setOpen(true);
+          void load();
+        }}
+      >
         Punch crew in / out by hand
       </button>
     );
