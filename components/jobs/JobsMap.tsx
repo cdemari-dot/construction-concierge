@@ -299,18 +299,20 @@ function Legend({ color, label }: { color: string; label: string }) {
 // Job cost so far (bills coded to the job + labour) as a rolling odometer. With people clocked in it
 // ticks every second at the crew's combined hourly rate; the page re-fetches every 30 s to resync.
 function LiveJobCost({ labour, bills, hours, rate, crew }: { labour: number; bills: number; hours: number; rate: number; crew: number }) {
-  const loaded = useRef(Date.now());
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    loaded.current = Date.now();
-    setNow(Date.now());
-  }, [labour, bills, hours, rate]);
+  const [sample, setSample] = useState<{ started: number; now: number } | null>(null);
   useEffect(() => {
     if (rate <= 0) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [rate]);
-  const labourNow = labour + (rate * Math.max(0, now - loaded.current)) / 3600000;
+    const started = Date.now();
+    const tick = () => setSample({ started, now: Date.now() });
+    const kick = window.setTimeout(tick, 0);
+    const id = window.setInterval(tick, 1000);
+    return () => {
+      window.clearTimeout(kick);
+      window.clearInterval(id);
+    };
+  }, [labour, bills, hours, rate]);
+  const elapsed = sample && rate > 0 ? Math.max(0, sample.now - sample.started) : 0;
+  const labourNow = labour + (rate * elapsed) / 3600000;
   const total = labourNow + bills;
   const money = (n: number) => "$" + n.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (

@@ -7,7 +7,7 @@ export default function Privacy() {
   return (
     <LegalLayout title="Privacy policy" updated="November 17, 2026">
       <p>
-        Construction Concierge ("we", "us") is a business-management service for subcontractors. This policy explains what information we collect, why, and the choices you have. If anything here is unclear, write to{" "}
+        Construction Concierge (&quot;we&quot;, &quot;us&quot;) is a business-management service for subcontractors. This policy explains what information we collect, why, and the choices you have. If anything here is unclear, write to{" "}
         <a href="mailto:hello@constructionconcierge.ai">hello@constructionconcierge.ai</a>.
       </p>
 
@@ -28,7 +28,7 @@ export default function Privacy() {
           <b>Work records a customer enters or generates:</b> jobs, schedules, clock-in and clock-out times, GPS position and selfie at punch time, safety checklist and toolbox-talk sign-offs, daily logs, incident reports, T&amp;M tickets with photos and signatures, invoices, bills and cash-flow figures.
         </li>
         <li>
-          <b>Pay information:</b> hourly costs a customer enters for job costing. These are visible to the customer's owner and project managers only, not to foremen or crew.
+          <b>Pay information:</b> hourly costs a customer enters for job costing. These are visible to the customer&apos;s owner and project managers only, not to foremen or crew.
         </li>
         <li>
           <b>Technical data:</b> basic logs such as device type and errors, used to keep the service running.
@@ -40,9 +40,9 @@ export default function Privacy() {
         To provide and secure the service, show customers their own job cost and cash position, respond to enquiries, and fix problems. We do not sell personal information and we do not use customer work records for advertising.
       </p>
 
-      <h2>Who customers' data belongs to</h2>
+      <h2>Who customers&apos; data belongs to</h2>
       <p>
-        A customer's work records belong to that customer. We handle them on the customer's behalf. Each company's data is kept separate from every other company's by the database itself, so one customer cannot see another's records.
+        A customer&apos;s work records belong to that customer. We handle them on the customer&apos;s behalf. Each company&apos;s data is kept separate from every other company&apos;s by the database itself, so one customer cannot see another&apos;s records.
       </p>
 
       <h2>Service providers</h2>
@@ -59,7 +59,7 @@ export default function Privacy() {
 
       <h2>Keeping it</h2>
       <p>
-        We keep customer records while the account is active and for a reasonable period afterwards so a customer can export or recover them. Safety and incident records may need to be kept longer for the customer's legal obligations. Ask us to delete what you can have deleted.
+        We keep customer records while the account is active and for a reasonable period afterwards so a customer can export or recover them. Safety and incident records may need to be kept longer for the customer&apos;s legal obligations. Ask us to delete what you can have deleted.
       </p>
 
       <h2>Your choices</h2>

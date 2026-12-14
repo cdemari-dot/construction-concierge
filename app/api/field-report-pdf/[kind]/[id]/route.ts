@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getCurrentUser } from "@/lib/auth/session";
-import { buildDailyLogPdf, buildExtraPdf } from "@/lib/fieldReportPdf";
+import { buildDailyLogPdf, buildExtraPdf } from "@/lib/reportPdf";
 import { pdfInlineResponse } from "@/lib/pdf/response";
 
 // Download one field report as a PDF. The signed-in user's Supabase client is used for every

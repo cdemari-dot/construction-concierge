@@ -8,6 +8,7 @@ export function GivePhoneLogin({ profileId }: { profileId: string }) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+  const [ok, setOk] = useState(false);
   const [pending, start] = useTransition();
 
   if (!open)
@@ -23,9 +24,15 @@ export function GivePhoneLogin({ profileId }: { profileId: string }) {
       onSubmit={(e) => {
         e.preventDefault();
         setMsg(null);
+        setOk(false);
         start(async () => {
           const r = await givePhoneLogin(profileId, email);
           if (r.error) setMsg(r.error);
+          else if (!r.emailed) setMsg(`Saved. The email was not sent: ${r.emailError ?? "unknown error"}`);
+          else {
+            setOk(true);
+            setMsg(r.copyTo ? `Invite emailed. A copy went to ${r.copyTo}.` : "Invite emailed.");
+          }
         });
       }}
     >
@@ -41,7 +48,7 @@ export function GivePhoneLogin({ profileId }: { profileId: string }) {
       <button type="submit" className="cc-btn sm lime" disabled={pending}>
         {pending ? "Saving…" : "Save"}
       </button>
-      {msg && <span style={{ color: "var(--red)", fontSize: 11.5 }}>{msg}</span>}
+      {msg && <span style={{ color: ok ? "var(--lime)" : "var(--red)", fontSize: 11.5 }}>{msg}</span>}
     </form>
   );
 }
