@@ -1,3 +1,4 @@
+import type { Viewport } from "next";
 import Image from "next/image";
 import { requireRole } from "@/lib/auth/session";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -5,6 +6,14 @@ import { SignOutButton } from "@/components/dashboard/SignOutButton";
 import { HubNav } from "@/components/dashboard/HubNav";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { HubFX } from "@/components/ui/HubFX";
+
+// Cover the screen so env(safe-area-inset-*) is real on iPhone (Safari and
+// in-app browsers). The shell padding uses those insets.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export default async function OwnerLayout({ children }: { children: React.ReactNode }) {
   const user = isSupabaseConfigured ? await requireRole(["owner", "pm"]) : null;
