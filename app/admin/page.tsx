@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { StatCard } from "@/components/ui/StatCard";
 import { Tag } from "@/components/ui/Tag";
 import { AddCompanyForm } from "@/components/dashboard/AddCompanyForm";
-import { AccessButtons } from "@/components/dashboard/AccessButtons";
+import { AdminCompanies } from "@/components/dashboard/AdminCompanies";
 
 export const dynamic = "force-dynamic";
 
@@ -86,32 +86,9 @@ export default async function AdminPage() {
         <AddCompanyForm />
       </section>
 
-      <section className="cc-card cc-in" style={{ marginBottom: 16, overflowX: "auto" }}>
+      <section className="cc-card cc-in" style={{ marginBottom: 16 }}>
         <h3 style={h3}>Companies</h3>
-        <table style={{ width: "100%", fontSize: 13, borderCollapse: "collapse" }}>
-          <thead>
-            <tr><th style={th}>Company</th><th style={th}>Created</th><th style={th}>People</th><th style={th}>Logins</th><th style={th}>Jobs</th><th style={th}>Punches (7d)</th><th style={th}>Last punch</th><th style={th}>Access</th></tr>
-          </thead>
-          <tbody>
-            {companies.map((c) => (
-              <tr key={c.name + c.created_at} style={{ borderTop: "1px solid var(--line)" }}>
-                <td style={td}><b>{c.name}</b></td>
-                <td style={td}>{when(c.created_at)}</td>
-                <td style={td}>{c.people}</td>
-                <td style={td}>{c.logins}</td>
-                <td style={td}>{c.jobs}</td>
-                <td style={td}>{c.punches_7d}</td>
-                <td style={td}>{when(c.last_punch)}</td>
-                <td style={td}>
-                  <div style={{ marginBottom: 6 }}>
-                    <Tag color={c.access_status === "active" ? "lime" : c.access_status === "paused" ? "amber" : "red"}>{c.access_status}</Tag>
-                  </div>
-                  <AccessButtons companyId={c.id} name={c.name} status={c.access_status} isMine={c.is_mine} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <AdminCompanies companies={companies} />
       </section>
 
       <section className="cc-card cc-in" style={{ marginBottom: 16, overflowX: "auto" }}>
