@@ -54,7 +54,7 @@ export async function addBill(formData: FormData) {
 
   const jobId = String(formData.get("job_id") || "") || null;
 
-  const { error } = await supabase.from("bills").insert({
+  const { data: created, error } = await supabase.from("bills").insert({
     company_id: user.profile.company_id,
     job_id: jobId,
     vendor_name: String(formData.get("vendor_name")),
@@ -62,11 +62,12 @@ export async function addBill(formData: FormData) {
     amount: Number(formData.get("amount") || 0),
     due_date: String(formData.get("due_date") || "") || null,
     status: "unpaid",
-  });
+  }).select("id").single();
   if (error) throw new Error(error.message);
   revalidatePath("/finance");
   revalidatePath("/dashboard");
   revalidatePath("/cashflow");
+  return created.id as string;
 }
 
 export async function markBillPaid(billId: string) {
