@@ -10,6 +10,8 @@ import { InjectionCard } from "@/components/finance/InjectionCard";
 import { CoachPanel } from "@/components/finance/CoachPanel";
 import { AffordPanel } from "@/components/finance/AffordPanel";
 import { CodeBills } from "@/components/finance/CodeBills";
+import { ImportPanel } from "@/components/finance/ImportPanel";
+import { BillReceipt } from "@/components/finance/BillReceipt";
 import { marginActual, revenueActual } from "@/lib/afford/plan";
 import { AddBillForm, AddInvoiceForm, MarkBillPaidButton, MarkInvoicePaidButton } from "@/components/dashboard/FinanceForms";
 import { analyseInjection } from "@/lib/cashflow/injection";
@@ -48,6 +50,16 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const invoiceList = (invoices ?? []) as Invoice[];
   const billList = (bills ?? []) as Bill[];
   const jobList = (jobs ?? []) as Job[];
+  // Private receipts open through short-lived links.
+  const receiptUrls: Record<string, string> = {};
+  if (tab === "invoices" && !demo) {
+    await Promise.all(
+      billList.filter((b) => b.receipt_path).slice(0, 200).map(async (b) => {
+        const u = (await supabase.storage.from("bill-receipts").createSignedUrl(b.receipt_path as string, 3600)).data?.signedUrl;
+        if (u) receiptUrls[b.id] = u;
+      }),
+    );
+  }
   const cash = cashRow as CompanyCashPosition | null;
   const a = demo ? DEMO_ASSUMPTIONS : ((assumptionsRow as CashFlowAssumptions | null) ?? blankAssumptions);
   const openInvoices = demo ? DEMO_INVOICES : invoiceList.filter((i) => !i.paid_at);
@@ -79,7 +91,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
     return (
       <div>
         {header}
-        <InvoicesAndBills invoiceList={invoiceList} billList={billList} jobList={jobList} />
+        <InvoicesAndBills invoiceList={invoiceList} billList={billList} jobList={jobList} receiptUrls={receiptUrls} />
       </div>
     );
   }
@@ -233,8 +245,10 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   );
 }
 
-function InvoicesAndBills({ invoiceList, billList, jobList }: { invoiceList: Invoice[]; billList: Bill[]; jobList: Job[] }) {
+function InvoicesAndBills({ invoiceList, billList, jobList, receiptUrls }: { invoiceList: Invoice[]; billList: Bill[]; jobList: Job[]; receiptUrls: Record<string, string> }) {
   return (
+    <div>
+    <ImportPanel />
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
       <div style={{ display: "grid", gap: 16, alignContent: "start" }}>
         <AddInvoiceForm jobs={jobList} />
@@ -277,6 +291,7 @@ function InvoicesAndBills({ invoiceList, billList, jobList }: { invoiceList: Inv
                     <div className="mono">{fmt(b.amount)}</div>
                     <Tag color={b.status === "paid" ? "lime" : "amber"}>{b.status}</Tag>
                   </div>
+                  <BillReceipt billId={b.id} companyId={b.company_id} url={receiptUrls[b.id] ?? null} />
                   {b.status !== "paid" && <MarkBillPaidButton billId={b.id} />}
                 </div>
               </div>
@@ -285,6 +300,7 @@ function InvoicesAndBills({ invoiceList, billList, jobList }: { invoiceList: Inv
           </div>
         </section>
       </div>
+    </div>
     </div>
   );
 }

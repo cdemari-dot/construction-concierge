@@ -234,6 +234,7 @@ export interface Bill {
   due_date: string | null;
   paid_at: string | null;
   status: BillStatus;
+  receipt_path?: string | null;
   created_at: string;
 }
 
