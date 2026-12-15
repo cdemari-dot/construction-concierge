@@ -30,7 +30,7 @@ export function AddCrewForm() {
           setError(null);
           try {
             const r = await addCrewMember(formData);
-            setNotice(`${r.name}'s PIN is ${r.pin}. Write it down, it isn't shown again.`);
+            setNotice(`${r.name}'s PIN is ${r.pin}. It stays visible on this page.`);
             (document.getElementById("add-crew-form") as HTMLFormElement)?.reset();
           } catch (e) {
             setError(e instanceof Error ? e.message : "Failed to add crew member");
@@ -121,7 +121,7 @@ export function InviteTeamForm() {
   );
 }
 
-export function CrewRow({ profile, isSelf, rate }: { profile: Profile; isSelf: boolean; rate: number | null }) {
+export function CrewRow({ profile, isSelf, rate, pin }: { profile: Profile; isSelf: boolean; rate: number | null; pin: string | null }) {
   const [newPin, setNewPin] = useState<string | null>(null);
   const [emailed, setEmailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -140,6 +140,12 @@ export function CrewRow({ profile, isSelf, rate }: { profile: Profile; isSelf: b
         </span>
         <div style={{ color: "var(--mute)", fontSize: 11.5 }}>
           {profile.email?.endsWith("@pin.constructionconcierge.ai") ? "Signs in with PIN" : profile.email ?? profile.phone ?? "no email or phone on file"}
+          {((!hasLogin && profile.role !== "kiosk") || (profile.role === "kiosk" && profile.auth_user_id)) && (
+            <div style={{ marginTop: 2 }}>
+              {profile.role === "kiosk" ? "Login code" : "PIN"}:{" "}
+              {(newPin ?? pin) ? <b style={{ fontSize: 14, letterSpacing: 2, color: "var(--text)" }}>{newPin ?? pin}</b> : <span>not stored, press New {profile.role === "kiosk" ? "login code" : "PIN"} to see it</span>}
+            </div>
+          )}
           {profile.email && !profile.auth_user_id && (
             <div>Waiting on their password. Use Resend email if the invite did not arrive.</div>
           )}
@@ -184,7 +190,6 @@ export function CrewRow({ profile, isSelf, rate }: { profile: Profile; isSelf: b
         )}
         {profile.role === "kiosk" && profile.auth_user_id && (
           <>
-            {newPin && <b style={{ fontSize: 15 }}>New login code: {newPin}</b>}
             <button
               className="cc-btn ghost sm"
               disabled={pending}
@@ -207,7 +212,6 @@ export function CrewRow({ profile, isSelf, rate }: { profile: Profile; isSelf: b
         )}
         {!hasLogin && (
           <>
-            {newPin && <b style={{ fontSize: 15 }}>New PIN: {newPin}</b>}
             <button
               className="cc-btn ghost sm"
               disabled={pending}

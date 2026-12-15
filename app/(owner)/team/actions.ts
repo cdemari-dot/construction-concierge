@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { deliverInvite } from "@/lib/email/invite";
+import { rememberPin } from "@/lib/pinVault";
 import type { UserRole } from "@/lib/types/database";
 
 const INVITE_ROLES: UserRole[] = ["owner", "pm", "foreman", "kiosk"];
@@ -52,6 +53,7 @@ export async function addCrewMember(formData: FormData): Promise<{ name: string;
     p_pin: pin,
   });
   if (pinError) throw new Error(pinError.message);
+  await rememberPin(supabase, user.profile.company_id, profile.id, pin);
 
   if (rateText !== "") {
     const rate = Number(rateText);
@@ -134,15 +136,20 @@ export async function resendTeamInvite(profileId: string): Promise<{ emailed: bo
 }
 
 export async function changeWorkerPin(profileId: string): Promise<string> {
+  const user = await getCurrentUser();
+  if (!user) throw new Error("Not signed in");
   const supabase = await createClient();
   const pin = await freshPin(supabase);
   const { error } = await supabase.rpc("set_worker_pin", { p_profile_id: profileId, p_pin: pin });
   if (error) throw new Error(error.message);
+  await rememberPin(supabase, user.profile.company_id, profileId, pin);
   revalidatePath("/team");
   return pin;
 }
 
 export async function resetKioskCode(profileId: string): Promise<string> {
+  const user = await getCurrentUser();
+  if (!user) throw new Error("Not signed in");
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("reset_kiosk_code", { p_profile_id: profileId });
   if (error) {
@@ -151,6 +158,7 @@ export async function resetKioskCode(profileId: string): Promise<string> {
     }
     throw new Error(error.message);
   }
+  await rememberPin(supabase, user.profile.company_id, profileId, String(data));
   return String(data);
 }
 

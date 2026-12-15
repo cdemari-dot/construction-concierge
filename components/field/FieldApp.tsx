@@ -50,7 +50,7 @@ export function FieldApp({
       {tab !== "today" && !job && (
         <div style={{ textAlign: "center", paddingTop: 40 }}>
           <div className="display fa-title">No sites yet</div>
-          <div className="fa-help">You aren&apos;t scheduled on a site yet. Ask the office to add you on the Schedule page.</div>
+          <div className="fa-help">No site is assigned to you yet. Ask the office to make you the foreman on a job.</div>
         </div>
       )}
 

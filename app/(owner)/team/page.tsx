@@ -3,17 +3,21 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SetupBanner } from "@/components/ui/SetupBanner";
 import { AddCrewForm, CrewRow, InviteTeamForm } from "@/components/dashboard/TeamForms";
+import { openPin } from "@/lib/pinVault";
 import type { PayRate, Profile } from "@/lib/types/database";
 
 export default async function TeamPage() {
   if (!isSupabaseConfigured) return <SetupBanner />;
 
   const supabase = await createClient();
-  const [{ data: profiles }, { data: rates }, me] = await Promise.all([
+  const [{ data: profiles }, { data: rates }, { data: vault }, me] = await Promise.all([
     supabase.from("profiles").select("*").order("created_at", { ascending: true }),
     supabase.from("pay_rates").select("*"),
+    supabase.from("pin_vault").select("profile_id, pin_enc"), // Owner/PM only by RLS; empty if the table is not created yet
     getCurrentUser(),
   ]);
+  const canSee = me?.profile.role === "owner" || me?.profile.role === "pm";
+  const pinBy = new Map(canSee ? ((vault ?? []) as { profile_id: string; pin_enc: string }[]).map((v) => [v.profile_id, openPin(v.pin_enc)]) : []);
   const list = (profiles ?? []) as Profile[];
   const rateBy = new Map(((rates ?? []) as PayRate[]).map((r) => [r.profile_id, Number(r.hourly_rate)]));
 
@@ -37,7 +41,7 @@ export default async function TeamPage() {
         </h3>
         <div>
           {list.map((p) => (
-            <CrewRow key={p.id} profile={p} isSelf={p.id === me?.profile.id} rate={rateBy.get(p.id) ?? null} />
+            <CrewRow key={p.id} profile={p} isSelf={p.id === me?.profile.id} rate={rateBy.get(p.id) ?? null} pin={pinBy.get(p.id) ?? null} />
           ))}
           {list.length === 0 && <div style={{ color: "var(--mute)", fontSize: 13, paddingTop: 10 }}>No one yet.</div>}
         </div>

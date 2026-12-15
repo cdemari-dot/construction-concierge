@@ -21,7 +21,7 @@ export interface SiteDay {
   address: string | null;
   lat: number | null;
   lon: number | null;
-  mine: boolean; // I lead this job or I'm on its crew list that day
+  mine: boolean; // this job is assigned to me
   crew: CrewRow[];
   talkTitle: string | null; // today only
 }
@@ -51,7 +51,7 @@ function weekDates(today: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(today, i));
 }
 
-// What a Foreman sees: only sites they lead or are scheduled on. Owner/PM previewing
+// What a Foreman sees: only the sites assigned to them (jobs.foreman_id). Owner/PM previewing
 // the app see every active site. Talks are created only for sites with crew today.
 export async function loadFieldWeek(supabase: SupabaseClient, me: Profile): Promise<FieldWeek> {
   const today = todayToronto();
@@ -69,7 +69,6 @@ export async function loadFieldWeek(supabase: SupabaseClient, me: Profile): Prom
   const seesAll = me.role === "owner" || me.role === "pm";
   const myJobIds = new Set<string>();
   for (const j of allJobs) if (j.foreman_id === me.id) myJobIds.add(j.id);
-  for (const e of entries) if (e.worker_id === me.id) myJobIds.add(e.job_id);
   const visibleJobs = seesAll ? allJobs : allJobs.filter((j) => myJobIds.has(j.id));
 
   // Today's punches + sign-offs for every site I can see (so a punch at an unscheduled site still shows).

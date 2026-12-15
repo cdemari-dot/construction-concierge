@@ -129,8 +129,8 @@ export function TodayView({ me, firstName, week, onOpenSite, onGo }: { me: strin
       <div style={label}>{isToday ? "Your sites today" : `Your sites · ${day.dow} ${day.day}`}</div>
       {day.sites.length === 0 && (
         <div className="cc-card" style={{ marginBottom: 12 }}>
-          <b style={{ fontSize: 14 }}>No sites scheduled</b>
-          <div style={{ color: "var(--mute)", fontSize: 12.5, marginTop: 2 }}>Nothing is assigned to you on this day. The office sets this on the Schedule page.</div>
+          <b style={{ fontSize: 14 }}>No crew scheduled</b>
+          <div style={{ color: "var(--mute)", fontSize: 12.5, marginTop: 2 }}>No one is scheduled on your sites this day. The office sets this on the Schedule page.</div>
         </div>
       )}
       {day.sites.map((s, i) => {
