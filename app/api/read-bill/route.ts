@@ -21,6 +21,7 @@ export async function POST(req: Request) {
   try {
     return Response.json({ bill: await readBill(new Uint8Array(await file.arrayBuffer()), file.type, key), companyId: user.profile.company_id });
   } catch (e) {
+    console.error("read-bill failed", e instanceof Error ? e.message : e, file.type, file.size);
     return Response.json({ error: e instanceof Error ? e.message : "Could not read that file." }, { status: 502 });
   }
 }

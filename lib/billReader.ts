@@ -38,6 +38,19 @@ const TOOL = {
 
 type Fetch = typeof fetch;
 
+// What went wrong, in words the owner can act on.
+function explain(status: number, body: string): string {
+  if (/credit balance/i.test(body)) return "The Anthropic account has no credit. Add credit under Billing at console.anthropic.com, then try again.";
+  if (status === 401) return "The Anthropic key was rejected. Check ANTHROPIC_API_KEY in Vercel, then redeploy.";
+  if (status === 403) return "The Anthropic key is not allowed to do this. Check its workspace and permissions.";
+  if (status === 429) return "The reader is busy, try again in a minute.";
+  let detail = "";
+  try {
+    detail = (JSON.parse(body) as { error?: { message?: string } }).error?.message ?? "";
+  } catch {}
+  return `The reader failed (${status}). ${detail.slice(0, 160)}`.trim();
+}
+
 export async function readBill(bytes: Uint8Array, mediaType: string, apiKey: string, fetchImpl: Fetch = fetch): Promise<BillGuess> {
   const data = Buffer.from(bytes).toString("base64");
   const file =
@@ -66,7 +79,8 @@ export async function readBill(bytes: Uint8Array, mediaType: string, apiKey: str
   });
   if (!res.ok) {
     const t = await res.text().catch(() => "");
-    throw new Error(res.status === 401 ? "The reader's key was rejected." : res.status === 429 ? "The reader is busy, try again in a minute." : `The reader failed (${res.status}). ${t.slice(0, 120)}`);
+    console.error("read-bill: Claude API", res.status, t.slice(0, 600));
+    throw new Error(explain(res.status, t));
   }
   const body = (await res.json()) as { content?: { type: string; input?: Record<string, unknown> }[] };
   const input = body.content?.find((c) => c.type === "tool_use")?.input;

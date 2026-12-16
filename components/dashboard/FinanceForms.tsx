@@ -102,7 +102,7 @@ export function AddBillForm({ jobs }: { jobs: Job[] }) {
       const res = await fetch("/api/read-bill", { method: "POST", body: fd });
       const out = (await res.json().catch(() => ({}))) as Partial<Read> & { error?: string };
       if (!res.ok || !out.bill) {
-        setProblem(out.error === "not_configured" ? "Reading bills is not switched on yet. Enter this one by hand." : out.error ?? "Could not read that file. Enter it by hand.");
+        setProblem(out.error === "not_configured" ? "Reading bills is not switched on yet. Enter this one by hand." : out.error ?? `Could not read that file (error ${res.status}). Enter it by hand.`);
         return;
       }
       const b = out.bill;
