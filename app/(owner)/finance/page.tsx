@@ -280,17 +280,20 @@ function InvoicesAndBills({ invoiceList, billList, jobList, receiptUrls }: { inv
         <section className="cc-card cc-in" style={{ "--i": 1 } as React.CSSProperties}>
           <h3 style={h3}>Accounts payable</h3>
           <div style={{ display: "grid", gap: 8 }}>
+            {/* Name and amount on one line, buttons under them, so a long vendor name keeps the full width. */}
             {billList.map((b, i) => (
-              <div key={b.id} className="cc-in" style={{ "--i": i, display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid var(--line)", paddingTop: 8, fontSize: 13 } as React.CSSProperties}>
-                <div>
-                  <b>{b.vendor_name}</b>
-                  <div style={{ color: "var(--mute)", fontSize: 11.5 }}>due {fmtDate(b.due_date)}</div>
-                </div>
-                <div style={{ textAlign: "right", display: "flex", gap: 8, alignItems: "center" }}>
-                  <div>
+              <div key={b.id} className="cc-in" style={{ "--i": Math.min(i, 12), display: "grid", gap: 6, borderTop: "1px solid var(--line)", paddingTop: 8, fontSize: 13 } as React.CSSProperties}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <b>{b.vendor_name}</b>
+                    <div style={{ color: "var(--mute)", fontSize: 11.5 }}>due {fmtDate(b.due_date)}</div>
+                  </div>
+                  <div style={{ textAlign: "right", flexShrink: 0 }}>
                     <div className="mono">{fmt(b.amount)}</div>
                     <Tag color={b.status === "paid" ? "lime" : "amber"}>{b.status}</Tag>
                   </div>
+                </div>
+                <div style={{ display: "flex", justifyContent: "flex-end", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
                   <BillReceipt billId={b.id} companyId={b.company_id} url={receiptUrls[b.id] ?? null} />
                   {b.status !== "paid" && <MarkBillPaidButton billId={b.id} />}
                 </div>
