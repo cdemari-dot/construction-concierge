@@ -16,24 +16,22 @@ export interface BillGuess {
 
 const MODEL = process.env.BILL_READER_MODEL || "claude-sonnet-5-5";
 
-const TOOL = {
-  name: "record_bill",
-  description: "Record the details of the vendor bill or receipt in the document.",
-  input_schema: {
+// Structured output: the reply is JSON in exactly this shape.
+const SCHEMA = {
     type: "object",
+    additionalProperties: false,
     properties: {
       vendor_name: { type: "string", description: "Who is being paid (the company that issued the bill), not the customer." },
       description: { type: "string", description: "A short plain description of what was bought, under 120 characters." },
-      amount: { type: ["number", "null"], description: "Total amount payable including tax, in dollars. null if not shown." },
-      due_date: { type: ["string", "null"], description: "Payment due date as YYYY-MM-DD, or null if none is printed." },
-      bill_date: { type: ["string", "null"], description: "Bill or invoice date as YYYY-MM-DD, or null." },
+      amount: { anyOf: [{ type: "number" }, { type: "null" }], description: "Total amount payable including tax, in dollars. null if not shown." },
+      due_date: { anyOf: [{ type: "string" }, { type: "null" }], description: "Payment due date as YYYY-MM-DD, or null if none is printed." },
+      bill_date: { anyOf: [{ type: "string" }, { type: "null" }], description: "Bill or invoice date as YYYY-MM-DD, or null." },
       bill_number: { type: "string", description: "The vendor's invoice or bill number, or an empty string." },
       job_hint: { type: "string", description: "Any job number, PO number, project, or site address printed on it, or an empty string." },
       already_paid: { type: "boolean", description: "True only if the document clearly says PAID or shows a zero balance due." },
       notes: { type: "string", description: "Anything unclear or worth checking (several amounts, a handwritten change, poor scan). Empty if none." },
     },
     required: ["vendor_name", "description", "amount", "due_date", "bill_date", "bill_number", "job_hint", "already_paid", "notes"],
-  },
 };
 
 type Fetch = typeof fetch;
@@ -59,12 +57,14 @@ export async function readBill(bytes: Uint8Array, mediaType: string, apiKey: str
       : { type: "image", source: { type: "base64", media_type: mediaType, data } };
   const res = await fetchImpl("https://api.anthropic.com/v1/messages", {
     method: "POST",
-    headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "anthropic-beta": "server-side-fallback-2026-07-01", "content-type": "application/json" },
     body: JSON.stringify({
       model: MODEL,
-      max_tokens: 1024,
-      tools: [TOOL],
-      tool_choice: { type: "tool", name: TOOL.name },
+      // Room for the model's thinking as well as the answer.
+      max_tokens: 8000,
+      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
+      // If a safety check declines the request, the API retries it on another model.
+      fallbacks: "default",
       messages: [
         {
           role: "user",
@@ -82,9 +82,18 @@ export async function readBill(bytes: Uint8Array, mediaType: string, apiKey: str
     console.error("read-bill: Claude API", res.status, t.slice(0, 600));
     throw new Error(explain(res.status, t));
   }
-  const body = (await res.json()) as { content?: { type: string; input?: Record<string, unknown> }[] };
-  const input = body.content?.find((c) => c.type === "tool_use")?.input;
-  if (!input) throw new Error("Could not read that file. Enter the bill by hand.");
+  const body = (await res.json()) as { stop_reason?: string; content?: { type: string; text?: string }[] };
+  const text = body.content?.filter((c) => c.type === "text").pop()?.text;
+  let input: Record<string, unknown> | null = null;
+  if (body.stop_reason === "end_turn" && text) {
+    try {
+      input = JSON.parse(text) as Record<string, unknown>;
+    } catch {}
+  }
+  if (!input) {
+    console.error("read-bill: no usable reply", body.stop_reason);
+    throw new Error("Could not read that file. Enter the bill by hand.");
+  }
 
   const str = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
   const date = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
