@@ -41,6 +41,8 @@ export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   // Public marketing pages and the "Book a demo" form, signed in or not.
   if (["/api/demo-request", "/privacy", "/terms", "/robots.txt", "/sitemap.xml"].includes(pathname) || pathname.startsWith("/opengraph-image")) return response;
+  // The daily follow-up job has no signed-in user; the route itself requires CRON_SECRET.
+  if (pathname === "/api/cron/follow-ups") return response;
   // The platform admin is separate from the company apps: it has its own sign-in and never redirects into them.
   if (pathname === "/admin") return response;
   // The crew PIN page and its setup links work signed in or out.
