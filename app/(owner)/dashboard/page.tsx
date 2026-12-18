@@ -305,6 +305,9 @@ export default async function DashboardPage() {
           <h3 style={{ fontSize: 11.5, letterSpacing: 1.6, textTransform: "uppercase", color: "var(--mute)", marginBottom: 12 }}>
             Clocked in now
           </h3>
+          <Link href="/live" style={{ display: "inline-block", fontSize: 12.5, marginBottom: 10, color: "var(--gold, inherit)" }}>
+            See them on a map, or clock someone out →
+          </Link>
           {crew.length === 0 && <div style={{ color: "var(--mute)", fontSize: 13 }}>Nobody is clocked in.</div>}
           <div style={{ display: "grid", gap: 8 }}>
             {crew.map((c) => (
