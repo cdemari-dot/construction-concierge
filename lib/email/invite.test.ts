@@ -14,6 +14,13 @@ describe("invite mail", () => {
     assert.doesNotMatch(mail.html, /office app/);
   });
 
+  it("sends an estimator to the Site visit app", () => {
+    const mail = inviteMail({ ...base, role: "estimator" });
+    assert.match(mail.subject, /Site visit app/);
+    assert.match(mail.html, /login\?next=%2Fv/);
+    assert.match(mail.html, /accept-invite/);
+  });
+
   it("sends a kiosk invite to the iPad setup page", () => {
     const mail = inviteMail({ ...base, role: "kiosk" });
     assert.equal(inviteLink("kiosk"), `${INVITE_SITE}/accept-invite?kiosk=1`);

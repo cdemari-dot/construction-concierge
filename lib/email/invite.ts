@@ -34,6 +34,19 @@ export function inviteMail(input: { role: UserRole | string; fullName: string; e
     };
   }
 
+  if (input.role === "estimator") {
+    const signIn = `${INVITE_SITE}/login?next=%2Fv`;
+    return {
+      subject: `Your Site visit app for ${input.company}`,
+      link,
+      html: wrap(
+        `<p>${who} invited you to the <b>Site visit</b> app for ${company}. Use it on your phone on a walk-through: working hours, bin placement, noise, elevators and more, with photos and notes, then a report to send.</p>
+<p><a href="${link}">Set your password</a> using <b>${email}</b>.</p>
+<p>Then <a href="${signIn}">sign in</a>. On your phone, use Share and Add to Home Screen. The icon is named CC Visits.</p>`,
+      ),
+    };
+  }
+
   if (input.role === "kiosk") {
     return {
       subject: `Set up the Crew Punch iPad for ${input.company}`,

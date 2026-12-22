@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SetupBanner } from "@/components/ui/SetupBanner";
@@ -26,7 +27,7 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
     supabase.from("site_visits").select("*").order("visit_on").order("start_time"),
     supabase.from("bids").select("*").not("stage", "in", "(won,lost)").order("created_at", { ascending: false }),
     supabase.from("jobs").select("*").eq("status", "active").order("job_number"),
-    supabase.from("profiles").select("*").in("role", ["owner", "pm", "foreman"]).eq("status", "active").order("full_name"),
+    supabase.from("profiles").select("*").in("role", ["owner", "pm", "foreman", "estimator"]).eq("status", "active").order("full_name"),
   ]);
   const all = (visits ?? []) as SiteVisit[];
   const bidList = (bids ?? []) as Bid[];
@@ -65,6 +66,16 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
         </a>
       )}
       {v.notes && <div style={{ fontSize: 13 }}>{v.notes}</div>}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 2 }}>
+        <Link href={`/v/${v.id}`} className="cc-btn ghost sm">
+          {v.status === "done" ? "Open visit" : Boolean(v.form) ? "Continue in visit app" : "Fill in (visit app)"}
+        </Link>
+        {(v.status === "done" || Boolean(v.form)) && (
+          <a href={`/api/visit-pdf/${v.id}`} target="_blank" rel="noreferrer" className="cc-btn ghost sm">
+            Report (PDF)
+          </a>
+        )}
+      </div>
       <div style={{ marginTop: 4 }}>
         <VisitActions id={v.id} status={v.status} title={v.title} />
       </div>
@@ -74,7 +85,11 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
   return (
     <div>
       <h1 className="display" style={{ fontSize: 22, marginBottom: 4 }}>Site visits</h1>
-      <p style={{ color: "var(--mute)", fontSize: 13, marginBottom: 16 }}>Schedule walk-throughs for bids and jobs. Tap the address to open it in Maps.</p>
+      <p style={{ color: "var(--mute)", fontSize: 13, marginBottom: 16 }}>Schedule walk-throughs for bids and jobs. Tap the address to open it in Maps. PMs and estimators fill each visit in on their phone in the visit app, and every visit makes a report.</p>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+        <Link href="/v" className="cc-btn lime sm">Open the visit app</Link>
+        <Link href="/v/templates" className="cc-btn ghost sm">Question templates</Link>
+      </div>
 
       <AddVisitForm
         key={prefill?.id ?? "new"}

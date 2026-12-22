@@ -1,0 +1,14 @@
+{
+  "name": "Construction Concierge Site Visits",
+  "short_name": "CC Visits",
+  "description": "Site visit app for PMs and estimators: walk-through questions, photos, notes and a report for every visit.",
+  "start_url": "/v",
+  "scope": "/v",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B0B0D",
+  "theme_color": "#0B0B0D",
+  "icons": [
+    { "src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

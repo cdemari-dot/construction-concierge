@@ -100,7 +100,7 @@ export function InviteTeamForm() {
       id="invite-form"
     >
       <h3 style={{ fontSize: 11.5, letterSpacing: 1.4, textTransform: "uppercase", color: "var(--mute)" }}>
-        Invite Foreman / PM / Owner (real login)
+        Invite Foreman / PM / Estimator / Owner (real login)
       </h3>
       {error && <div style={{ color: "var(--red)", fontSize: 12.5 }}>{error}</div>}
       {notice && <div style={{ color: "var(--lime)", fontSize: 12.5 }}>{notice}</div>}
@@ -109,6 +109,7 @@ export function InviteTeamForm() {
         <select name="role" style={inputStyle} defaultValue="pm">
           <option value="pm">PM</option>
           <option value="foreman">Foreman (own login for the field app)</option>
+          <option value="estimator">Estimator (own login for the Site visit app)</option>
           <option value="owner">Owner</option>
           <option value="kiosk">Kiosk login (jobsite iPad, Crew Punch)</option>
         </select>

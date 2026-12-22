@@ -3,7 +3,7 @@
 // with `npx supabase gen types typescript --linked` output — but keep the
 // shape the same so the rest of the app doesn't need to change.
 
-export type UserRole = "owner" | "pm" | "foreman" | "worker" | "kiosk";
+export type UserRole = "owner" | "pm" | "foreman" | "worker" | "kiosk" | "estimator";
 export type ProfileStatus = "active" | "inactive";
 export type JobStatus = "active" | "holdback" | "closed";
 export type PayrollStatus = "pending" | "approved" | "exported";
@@ -394,4 +394,41 @@ export interface SiteVisit {
   status: "scheduled" | "done" | "cancelled";
   created_by: string | null;
   created_at: string;
+  // Filled in by the Site visit app (migration 0034).
+  template_id?: string | null;
+  form?: unknown;
+  answers?: Record<string, { v?: string | string[] | number | null; note?: string }> | null;
+  contact_name?: string | null;
+  contact_phone?: string | null;
+  summary?: string | null;
+  started_at?: string | null;
+  completed_at?: string | null;
+  lat?: number | null;
+  lon?: number | null;
+}
+
+export interface VisitTemplate {
+  id: string;
+  company_id: string;
+  owner_id: string;
+  name: string;
+  trade: string | null;
+  shared: boolean;
+  sections: unknown;
+  archived: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface VisitPhoto {
+  id: string;
+  company_id: string;
+  visit_id: string;
+  path: string;
+  caption: string | null;
+  area: string | null;
+  lat: number | null;
+  lon: number | null;
+  taken_at: string;
+  created_by: string | null;
 }

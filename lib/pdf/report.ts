@@ -13,7 +13,7 @@ export type ReportBlock =
   | { type: "row"; label: string; value: string; link?: boolean }
   | { type: "prose"; text: string };
 
-export type ReportPhoto = { bytes: Uint8Array | null };
+export type ReportPhoto = { bytes: Uint8Array | null; caption?: string };
 
 export type FieldReportInput = {
   companyName: string | null | undefined;
@@ -102,7 +102,9 @@ export async function renderFieldReportPdf(input: FieldReportInput): Promise<{ b
         });
       }
       ctx.y -= maxH + 4;
-      ctx.draw(`Photo ${i + 1} of ${photos.length}`, PDF_PAGE.margin, 9, font, MUTED);
+      const cap = photos[i].caption?.trim();
+      const capLine = cap ? wrap(`${i + 1}. ${cap}`, font, 9, PDF_PAGE.width - PDF_PAGE.margin * 2)[0] : `Photo ${i + 1} of ${photos.length}`;
+      ctx.draw(capLine, PDF_PAGE.margin, 9, font, MUTED);
       ctx.y -= 18;
     }
   }
@@ -159,12 +161,17 @@ function openPage(pdf: PDFDocument, font: PDFFont, bold: PDFFont) {
     },
     row(label: string, value: string, color = INK) {
       const lines = wrap(value || "—", font, 10, PDF_PAGE.width - PDF_PAGE.margin * 2 - 156);
-      ctx.need(lines.length * 14 + 4);
-      ctx.draw(label, PDF_PAGE.margin, 10, font, MUTED);
+      // Long labels (a full question) wrap inside their own column instead of running into the answer.
+      const labelLines = wrap(label, font, 10, 146);
+      const rows = Math.max(lines.length, labelLines.length);
+      ctx.need(rows * 14 + 4);
+      labelLines.forEach((line, i) => {
+        ctx.page.drawText(clean(line), { x: PDF_PAGE.margin, y: ctx.y - i * 14, size: 10, font, color: MUTED });
+      });
       lines.forEach((line, i) => {
         ctx.page.drawText(line, { x: PDF_PAGE.margin + 156, y: ctx.y - i * 14, size: 10, font, color });
       });
-      ctx.y -= lines.length * 14 + 3;
+      ctx.y -= rows * 14 + 3;
     },
     prose(text: string) {
       const lines = wrap(text?.trim() ? text : "—", font, 10.5, PDF_PAGE.width - PDF_PAGE.margin * 2);

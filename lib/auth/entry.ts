@@ -15,3 +15,8 @@ export function foremanSignInPath(pathname: string): "/crew" | null {
 export function kioskLoginNext(pathname: string): string | null {
   return /^\/kiosk(\/[A-Za-z0-9-]*)?$/.test(pathname) ? pathname : null;
 }
+
+/** Signed-out Site visit app (/v and anything under it) opens the email login, then returns to /v. */
+export function visitLoginNext(pathname: string): string | null {
+  return pathname === "/v" || pathname.startsWith("/v/") ? "/v" : null;
+}

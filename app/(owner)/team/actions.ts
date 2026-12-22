@@ -7,7 +7,7 @@ import { deliverInvite } from "@/lib/email/invite";
 import { rememberPin } from "@/lib/pinVault";
 import type { UserRole } from "@/lib/types/database";
 
-const INVITE_ROLES: UserRole[] = ["owner", "pm", "foreman", "kiosk"];
+const INVITE_ROLES: UserRole[] = ["owner", "pm", "foreman", "kiosk", "estimator"];
 
 async function companyName(supabase: Awaited<ReturnType<typeof createClient>>, companyId: string): Promise<string> {
   const { data } = await supabase.from("companies").select("name").eq("id", companyId).maybeSingle();

@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { foremanSignInPath, kioskLoginNext } from "@/lib/auth/entry";
+import { foremanSignInPath, kioskLoginNext, visitLoginNext } from "@/lib/auth/entry";
 import { homeFor } from "@/lib/auth/home";
 import type { UserRole } from "@/lib/types/database";
 import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "@/lib/supabase/env";
@@ -60,7 +60,7 @@ export async function proxy(request: NextRequest) {
         url.search = "";
         return NextResponse.redirect(url);
       }
-      const next = kioskLoginNext(pathname);
+      const next = kioskLoginNext(pathname) ?? visitLoginNext(pathname);
       // The kiosk destination rides in the address too, for browsers that drop the cookie (home screen apps, scanners).
       const login = next ? NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(next)}`, request.url)) : redirectTo(request, "/login");
       if (next || /^\/admin(\/|$)/.test(pathname)) login.cookies.set("cc-next", next ?? pathname, { path: "/", maxAge: 600, sameSite: "lax" });
@@ -89,7 +89,7 @@ export async function proxy(request: NextRequest) {
   if (isPublic) {
     // Already signed in and headed for a field app: go there, not to the role's home.
     const next = request.nextUrl.searchParams.get("next") ?? "";
-    if (/^\/(m|kiosk)(\/[A-Za-z0-9-]*)?$/.test(next)) return NextResponse.redirect(new URL(next, request.url));
+    if (/^\/(m|kiosk|v)(\/[A-Za-z0-9-]*)?$/.test(next)) return NextResponse.redirect(new URL(next, request.url));
     return redirectTo(request, homeFor((profile as { role: UserRole }).role));
   }
 
