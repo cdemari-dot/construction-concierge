@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { OFFICIAL_UNION_RATES } from "./rates";
-import { buildPayRateWrite, displayedHourlyRate, liveUnionPackages, schedulesOrOfficial } from "./teamRate";
+import { buildPayRateWrite, displayedHourlyRate, liveUnionPackages, rateTextForLabourSelection, schedulesOrOfficial } from "./teamRate";
 import { scheduleFromDb } from "./fromDb";
 import type { UnionRateSchedule } from "../types/database";
 
@@ -85,6 +85,61 @@ describe("buildPayRateWrite", () => {
   });
 });
 
+describe("rateTextForLabourSelection", () => {
+  it("replaces a typed 28 with the Local 506 Journeyperson Day Total Package as soon as Unionized is chosen", () => {
+    assert.equal(
+      rateTextForLabourSelection({
+        labour_source: "union",
+        union_local: "506",
+        union_classification: "journeyperson",
+        manual_rate_text: "28",
+        schedules: OFFICIAL_UNION_RATES,
+        workDate: "2026-12-23",
+      }),
+      "62.19",
+    );
+  });
+
+  it("updates the hourly rate when the local or classification changes", () => {
+    assert.equal(
+      rateTextForLabourSelection({
+        labour_source: "union",
+        union_local: "183",
+        union_classification: "journeyperson",
+        manual_rate_text: "28",
+        schedules: OFFICIAL_UNION_RATES,
+        workDate: "2026-12-23",
+      }),
+      "61.15",
+    );
+    assert.equal(
+      rateTextForLabourSelection({
+        labour_source: "union",
+        union_local: "506",
+        union_classification: "heavy_equipment_operator",
+        manual_rate_text: "28",
+        schedules: OFFICIAL_UNION_RATES,
+        workDate: "2026-12-23",
+      }),
+      "67.92",
+    );
+  });
+
+  it("puts the typed rate back when switching from Unionized to Non-Union", () => {
+    assert.equal(
+      rateTextForLabourSelection({
+        labour_source: "non_union",
+        union_local: "506",
+        union_classification: "journeyperson",
+        manual_rate_text: "28",
+        schedules: OFFICIAL_UNION_RATES,
+        workDate: "2026-12-23",
+      }),
+      "28",
+    );
+  });
+});
+
 describe("displayedHourlyRate", () => {
   it("shows the live Day package for union workers even when the stored rate is blank", () => {
     assert.equal(
@@ -97,6 +152,20 @@ describe("displayedHourlyRate", () => {
         workDate: "2026-12-23",
       }),
       61.15,
+    );
+  });
+
+  it("does not keep a stored 28 once the worker is Unionized", () => {
+    assert.equal(
+      displayedHourlyRate({
+        labour_source: "union",
+        union_local: "506",
+        union_classification: "journeyperson",
+        hourly_rate: 28,
+        schedules: OFFICIAL_UNION_RATES,
+        workDate: "2026-12-23",
+      }),
+      62.19,
     );
   });
 

@@ -66,6 +66,23 @@ export function displayedHourlyRate(opts: {
   return opts.hourly_rate;
 }
 
+// The value that belongs in the hourly-rate input. Unionized ignores whatever
+// was typed (including a leftover 28) and writes today's Day Total Package.
+export function rateTextForLabourSelection(opts: {
+  labour_source: string;
+  union_local: string | null;
+  union_classification: string;
+  manual_rate_text: string;
+  schedules: UnionRateRow[] | null | undefined;
+  workDate?: string;
+}): string {
+  if (opts.labour_source === "union" && isUnionLocal(opts.union_local)) {
+    const day = liveUnionPackages(opts.schedules, opts.union_local, opts.union_classification, opts.workDate)?.day;
+    return day == null ? "" : day.toFixed(2);
+  }
+  return opts.manual_rate_text;
+}
+
 export function buildPayRateWrite(opts: {
   labour_source: string;
   union_local: string | null;
