@@ -7,6 +7,7 @@ import { loadCcMark } from "@/lib/pdf/ccLogo";
 import { embed } from "@/lib/pdf/embed";
 import { download } from "@/lib/pdf/storage";
 import { clean, wrap } from "@/lib/pdf/text";
+import { personLabel } from "@/lib/employeeNumber";
 
 export { embed, download, clean, wrap };
 
@@ -42,7 +43,7 @@ export async function buildTmPdf(supabase: SupabaseClient, ticketId: string): Pr
     supabase.from("jobs").select("job_number, name, address, client_id, geofence_lat, geofence_lon").eq("id", t.job_id).maybeSingle(),
     supabase.from("companies").select("*").eq("id", t.company_id).maybeSingle(),
     supabase.from("tm_tickets").select("id").order("created_at"),
-    t.created_by ? supabase.from("profiles").select("full_name").eq("id", t.created_by).maybeSingle() : Promise.resolve({ data: null }),
+    t.created_by ? supabase.from("profiles").select("full_name, employee_number").eq("id", t.created_by).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const j = job as { job_number: string; name: string; address: string | null; client_id: string | null; geofence_lat: number | null; geofence_lon: number | null } | null;
   const co = company as { name: string; logo_path?: string | null } | null;
@@ -114,7 +115,7 @@ export async function buildTmPdf(supabase: SupabaseClient, ticketId: string): Pr
   if (j?.address) row("Site address", j.address);
   if ((client as { name: string } | null)?.name) row("Client", (client as { name: string }).name);
   row("GC super", [t.super_name, t.super_email].filter(Boolean).join("  ·  "));
-  if ((author as { full_name: string } | null)?.full_name) row("Submitted by", (author as { full_name: string }).full_name);
+  if (author) row("Submitted by", personLabel(author as { full_name: string; employee_number?: string | null }));
 
   section("Work");
   if (t.work_area) row("Area / location", String(t.work_area));

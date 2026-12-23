@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SetupBanner } from "@/components/ui/SetupBanner";
 import { LiveCrew, type LiveEntry, type LiveJob, type LivePerson } from "@/components/dashboard/LiveCrew";
+import { personLabel } from "@/lib/employeeNumber";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export default async function LivePage() {
       .select("id, worker_id, job_id, clock_in_at, clock_in_lat, clock_in_lon, clock_in_photo_path, geofence_ok, shift_type")
       .is("clock_out_at", null)
       .order("clock_in_at", { ascending: true }),
-    supabase.from("profiles").select("id, full_name, role").in("role", ["worker", "foreman"]).eq("status", "active").order("full_name"),
+    supabase.from("profiles").select("id, full_name, role, employee_number").in("role", ["worker", "foreman"]).eq("status", "active").order("full_name"),
     supabase.from("jobs").select("id, company_id, job_number, name, geofence_lat, geofence_lon").eq("status", "active").order("job_number"),
     supabase.from("profiles").select("id").eq("auth_user_id", auth.user?.id ?? "").maybeSingle(),
   ]);
@@ -48,7 +49,7 @@ export default async function LivePage() {
     return {
       id: e.id,
       workerId: e.worker_id,
-      name: who.get(e.worker_id)?.full_name ?? "Unknown",
+      name: personLabel(who.get(e.worker_id)),
       jobId: e.job_id,
       jobNumber: j?.job_number ?? "?",
       jobName: j?.name ?? "",

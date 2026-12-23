@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { LogoUpload } from "@/components/ui/LogoUpload";
 import { coBrand, loadDocSettings } from "@/lib/docSettings";
+import { personLabel } from "@/lib/employeeNumber";
 import type { TimeEntry, TmLine, TmTicket } from "@/lib/types/database";
 
 const TZ = "America/Toronto";
@@ -70,7 +71,7 @@ export default async function TmSheetPage({ params }: { params: Promise<{ ticket
       .gte("clock_in_at", new Date(Date.parse(ticket.ticket_date) - 86400000).toISOString())
       .lte("clock_in_at", new Date(Date.parse(ticket.ticket_date) + 2 * 86400000).toISOString())
       .order("clock_in_at"),
-    supabase.from("profiles").select("id, full_name, role"),
+    supabase.from("profiles").select("id, full_name, role, employee_number"),
     supabase.from("tm_tickets").select("id, created_at").order("created_at"),
   ]);
 
@@ -78,7 +79,7 @@ export default async function TmSheetPage({ params }: { params: Promise<{ ticket
   const { data: client } = jobRow?.client_id
     ? await supabase.from("clients").select("name, contact_name, contact_email, contact_phone").eq("id", jobRow.client_id).maybeSingle()
     : { data: null };
-  const who = new Map(((people ?? []) as { id: string; full_name: string; role: string }[]).map((p) => [p.id, p]));
+  const who = new Map(((people ?? []) as { id: string; full_name: string; role: string; employee_number?: string | null }[]).map((p) => [p.id, p]));
   const co = company as { name: string; logo_path?: string | null } | null;
 
   // Sequential ticket number per company, oldest first.
@@ -102,8 +103,8 @@ export default async function TmSheetPage({ params }: { params: Promise<{ ticket
   ]);
 
   const signedAt = ticket.signed_at ? new Date(ticket.signed_at).toLocaleString("en-CA", { timeZone: TZ, dateStyle: "long", timeStyle: "short" }) : null;
-  const preparedBy = ticket.created_by ? who.get(ticket.created_by)?.full_name : null;
-  const foreman = jobRow?.foreman_id ? who.get(jobRow.foreman_id)?.full_name : null;
+  const preparedBy = ticket.created_by ? personLabel(who.get(ticket.created_by), "") || null : null;
+  const foreman = jobRow?.foreman_id ? personLabel(who.get(jobRow.foreman_id), "") || null : null;
   const equipment = (ticket.equipment ?? []) as TmLine[];
   const materials = (ticket.materials ?? []) as TmLine[];
   const generated = new Date().toLocaleString("en-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" });
@@ -177,7 +178,7 @@ export default async function TmSheetPage({ params }: { params: Promise<{ ticket
           <table className="tm-table">
             <thead>
               <tr>
-                <th style={{ width: 34 }}>#</th>
+                <th style={{ width: 72 }}>Emp #</th>
                 <th>Name</th>
                 <th>Classification</th>
                 <th>Start</th>
@@ -188,7 +189,7 @@ export default async function TmSheetPage({ params }: { params: Promise<{ ticket
             <tbody>
               {crew.map((e, i) => (
                 <tr key={i}>
-                  <td>{i + 1}</td>
+                  <td>{who.get(e.worker_id)?.employee_number ?? "—"}</td>
                   <td>{who.get(e.worker_id)?.full_name ?? "—"}</td>
                   <td>{who.get(e.worker_id)?.role === "foreman" ? "Foreman" : "Labourer"}</td>
                   <td>{clock(e.clock_in_at)}</td>

@@ -11,6 +11,7 @@ import { ReportButton } from "@/components/dashboard/ReportButton";
 import { setTmStatus } from "@/app/(owner)/field-reports/actions";
 import { buildForecast, firstNegativeWeek } from "@/lib/cashflow/forecast";
 import { fmt, fmtTime } from "@/lib/format";
+import { personLabel } from "@/lib/employeeNumber";
 import type { Bid, Bill, CashFlowAssumptions, CompanyCashPosition, DailyLog, Extra, IncidentReport, Invoice, Job, Profile, TmTicket, WhoIsClockedIn } from "@/lib/types/database";
 
 export default async function DashboardPage() {
@@ -316,7 +317,7 @@ export default async function DashboardPage() {
                 style={{ display: "flex", justifyContent: "space-between", fontSize: 13, borderTop: "1px solid var(--line)", paddingTop: 8 }}
               >
                 <div>
-                  <b>{c.worker_name}</b>
+                  <b>{personLabel({ full_name: c.worker_name, employee_number: c.worker_employee_number })}</b>
                   <div style={{ color: "var(--mute)", fontSize: 11.5 }}>{c.job_name}</div>
                 </div>
                 <div style={{ textAlign: "right" }}>

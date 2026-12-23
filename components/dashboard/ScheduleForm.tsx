@@ -2,6 +2,7 @@
 
 import { useRef, useTransition } from "react";
 import { addScheduleEntry, removeScheduleEntry, setScheduleShiftType } from "@/app/(owner)/schedule/actions";
+import { personLabel } from "@/lib/employeeNumber";
 import type { Job, Profile } from "@/lib/types/database";
 
 const inputStyle: React.CSSProperties = {
@@ -45,7 +46,7 @@ export function AddScheduleForm({ jobs, crew }: { jobs: Job[]; crew: Profile[] }
         </option>
         {crew.map((c) => (
           <option key={c.id} value={c.id}>
-            {c.full_name}
+            {personLabel(c)}
           </option>
         ))}
       </select>

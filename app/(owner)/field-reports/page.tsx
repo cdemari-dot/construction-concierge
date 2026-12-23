@@ -9,6 +9,7 @@ import { EmailIncidentButton } from "@/components/dashboard/EmailIncidentButton"
 import { getCurrentUser } from "@/lib/auth/session";
 import { closeIncident, resendTmTicket, extraToChangeOrder, setTmStatus } from "./actions";
 import { fmt } from "@/lib/format";
+import { personLabel } from "@/lib/employeeNumber";
 import type { DailyLog, Extra, IncidentReport, Job, Profile, TmTicket } from "@/lib/types/database";
 
 const TABS = [
@@ -30,11 +31,11 @@ export default async function FieldReportsPage({ searchParams }: { searchParams:
 
   const [{ data: jobs }, { data: people }] = await Promise.all([
     supabase.from("jobs").select("id, job_number, address"),
-    supabase.from("profiles").select("id, full_name"),
+    supabase.from("profiles").select("id, full_name, employee_number"),
   ]);
   const job = new Map(((jobs ?? []) as Pick<Job, "id" | "job_number">[]).map((j) => [j.id, j.job_number]));
   const address = new Map(((jobs ?? []) as Pick<Job, "id" | "address">[]).map((j) => [j.id, j.address]));
-  const person = new Map(((people ?? []) as Pick<Profile, "id" | "full_name">[]).map((p) => [p.id, p.full_name]));
+  const person = new Map(((people ?? []) as Pick<Profile, "id" | "full_name" | "employee_number">[]).map((p) => [p.id, personLabel(p)]));
 
   let body: React.ReactNode = null;
 

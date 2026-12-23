@@ -1,12 +1,16 @@
 export interface PayrollCsvRow {
+  employeeNumber: string;
   workerName: string;
   jobNumber: string;
   totalHours: number;
 }
 
 export function buildPayrollCsv(rows: PayrollCsvRow[]): string {
-  const header = "Worker,Job,Total Hours";
-  const lines = rows.map((r) => `"${r.workerName.replace(/"/g, '""')}",${r.jobNumber},${r.totalHours.toFixed(2)}`);
+  const header = "Employee Number,Worker,Job,Total Hours";
+  const lines = rows.map(
+    (r) =>
+      `"${r.employeeNumber.replace(/"/g, '""')}","${r.workerName.replace(/"/g, '""')}",${r.jobNumber},${r.totalHours.toFixed(2)}`,
+  );
   return [header, ...lines].join("\n") + "\n";
 }
 

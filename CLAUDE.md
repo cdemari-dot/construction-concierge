@@ -213,7 +213,8 @@ companies
 profiles                               -- all logins + PIN-only workers
   id (= auth.users.id, nullable for PIN-only workers pre-invite),
   company_id, full_name, role enum(owner,pm,foreman,worker),
-  phone, pin_hash, status enum(active,inactive), created_at
+  phone, pin_hash, employee_number (EMP-001…, assigned automatically),
+  status enum(active,inactive), created_at
 
 clients                                -- general contractors we bill
   id, company_id, name, contact_name, contact_email, contact_phone, notes

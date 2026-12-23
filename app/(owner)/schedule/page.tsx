@@ -4,6 +4,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SetupBanner } from "@/components/ui/SetupBanner";
 import { AddScheduleForm, RemoveScheduleButton, ScheduleShiftSelect } from "@/components/dashboard/ScheduleForm";
 import { todayToronto } from "@/lib/today";
+import { personLabel } from "@/lib/employeeNumber";
 import type { Job, Profile, ScheduleEntry } from "@/lib/types/database";
 
 // Dates are Toronto calendar days (not UTC, which flips to "tomorrow" in the evening).
@@ -30,7 +31,7 @@ export default async function SchedulePage() {
   const jobList = (jobs ?? []) as Job[];
   const crewList = (crew ?? []) as Profile[];
   const entryList = (entries ?? []) as ScheduleEntry[];
-  const crewName = new Map(crewList.map((c) => [c.id, c.full_name]));
+  const crewName = new Map(crewList.map((c) => [c.id, personLabel(c)]));
 
   return (
     <div>

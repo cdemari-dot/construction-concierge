@@ -6,6 +6,7 @@ import { loadCcMark } from "@/lib/pdf/ccLogo";
 import { renderFieldReportPdf, type ReportBlock, type ReportPhoto } from "@/lib/pdf/report";
 import { download } from "@/lib/pdf/storage";
 import { answerText, cleanSections, isAnswered, type Answers } from "@/lib/visits/form";
+import { personLabel } from "@/lib/employeeNumber";
 import type { SiteVisit, VisitPhoto } from "@/lib/types/database";
 
 const TZ = "America/Toronto";
@@ -24,7 +25,7 @@ export async function buildVisitPdf(supabase: SupabaseClient, visitId: string): 
 
   const [{ data: company }, { data: who }, { data: bid }, { data: photoRows }, settings, ccLogo] = await Promise.all([
     supabase.from("companies").select("name, logo_path").eq("id", v.company_id).maybeSingle(),
-    v.assigned_to ? supabase.from("profiles").select("full_name").eq("id", v.assigned_to).maybeSingle() : Promise.resolve({ data: null }),
+    v.assigned_to ? supabase.from("profiles").select("full_name, employee_number").eq("id", v.assigned_to).maybeSingle() : Promise.resolve({ data: null }),
     v.bid_id ? supabase.from("bids").select("name").eq("id", v.bid_id).maybeSingle() : Promise.resolve({ data: null }),
     supabase.from("visit_photos").select("*").eq("visit_id", v.id).order("taken_at").limit(MAX_PHOTOS),
     loadDocSettings(supabase, v.company_id),
@@ -44,7 +45,7 @@ export async function buildVisitPdf(supabase: SupabaseClient, visitId: string): 
   row("Date", longDay(v.visit_on));
   row("Site address", v.address);
   row("On-site contact", [v.contact_name, v.contact_phone].filter(Boolean).join(", "));
-  row("Visited by", (who as { full_name: string } | null)?.full_name);
+  row("Visited by", who ? personLabel(who as { full_name: string; employee_number?: string | null }) : null);
   row("Bid", (bid as { name: string } | null)?.name);
   if (v.lat != null && v.lon != null) row("Location stamp", `${Number(v.lat).toFixed(6)}, ${Number(v.lon).toFixed(6)}`);
   row("Status", v.status === "done" ? `Finished${v.completed_at ? ` ${stamp(v.completed_at)}` : ""}` : "In progress");

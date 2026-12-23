@@ -5,6 +5,7 @@ import { SetupBanner } from "@/components/ui/SetupBanner";
 import { Tag } from "@/components/ui/Tag";
 import { AddVisitForm, VisitActions } from "@/components/dashboard/VisitForms";
 import { todayToronto } from "@/lib/today";
+import { personLabel } from "@/lib/employeeNumber";
 import type { Bid, Job, Profile, SiteVisit } from "@/lib/types/database";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
   const bidList = (bids ?? []) as Bid[];
   const jobList = (jobs ?? []) as Job[];
   const people = (staff ?? []) as Profile[];
-  const who = new Map(people.map((p) => [p.id, p.full_name]));
+  const who = new Map(people.map((p) => [p.id, personLabel(p)]));
   const bidName = new Map(bidList.map((b) => [b.id, b.name]));
 
   const prefill = bidList.find((b) => b.id === bidParam);
@@ -95,7 +96,7 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
         key={prefill?.id ?? "new"}
         bids={bidList.map((b) => ({ id: b.id, label: b.name, address: b.address }))}
         jobs={jobList.map((j) => ({ id: j.id, label: `${j.job_number} · ${j.name}` }))}
-        people={people.map((p) => ({ id: p.id, label: p.full_name }))}
+        people={people.map((p) => ({ id: p.id, label: personLabel(p) }))}
         defaults={{ bidId: prefill?.id ?? "", title: prefill ? `Site visit: ${prefill.name}` : "", address: prefill?.address ?? "" }}
       />
 

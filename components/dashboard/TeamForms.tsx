@@ -35,7 +35,7 @@ export function AddCrewForm({ schedules }: { schedules: UnionRateRow[] }) {
           setError(null);
           try {
             const r = await addCrewMember(formData);
-            setNotice(`${r.name}'s PIN is ${r.pin}. It stays visible on this page.`);
+            setNotice(`${r.employeeNumber ? `${r.employeeNumber} · ` : ""}${r.name}'s PIN is ${r.pin}. It stays visible on this page.`);
             (document.getElementById("add-crew-form") as HTMLFormElement)?.reset();
           } catch (e) {
             setError(e instanceof Error ? e.message : "Failed to add crew member");
@@ -58,7 +58,7 @@ export function AddCrewForm({ schedules }: { schedules: UnionRateRow[] }) {
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
         <input name="phone" placeholder="Phone (optional)" style={inputStyle} />
-        <div style={{ ...inputStyle, color: "var(--mute)", display: "flex", alignItems: "center" }}>PIN is made for you</div>
+        <div style={{ ...inputStyle, color: "var(--mute)", display: "flex", alignItems: "center" }}>PIN and employee # made for you</div>
       </div>
       <input type="hidden" name="labour_source" value={source} />
       <input type="hidden" name="union_local" value={local} />
@@ -136,6 +136,7 @@ export function InviteTeamForm() {
           <option value="kiosk">Kiosk login (jobsite iPad, Crew Punch)</option>
         </select>
       </div>
+      <div style={{ ...inputStyle, color: "var(--mute)", display: "flex", alignItems: "center" }}>People get the next employee number automatically</div>
       <input name="email" type="email" placeholder="Email" required style={inputStyle} />
       <button className="cc-btn lime" type="submit" disabled={pending} style={{ justifySelf: "start" }}>
         {pending ? "Inviting…" : "Send invite"}
@@ -160,7 +161,7 @@ export function CrewRow({ profile, isSelf, rate, pin, schedules }: { profile: Pr
     <div style={{ display: "grid", gap: 8, borderTop: "1px solid var(--line)", padding: "10px 0", fontSize: 13 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
       <div>
-        <b>{profile.full_name}</b>{" "}
+        <b>{profile.employee_number ? `${profile.employee_number} · ` : ""}{profile.full_name}</b>{" "}
         <span style={{ color: "var(--mute)" }}>
           · {profile.role}
           {profile.status === "inactive" ? " · inactive" : ""}

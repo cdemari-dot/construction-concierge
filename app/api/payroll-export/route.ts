@@ -88,6 +88,7 @@ export async function POST(request: NextRequest) {
 
   const csv = buildPayrollCsv(
     lines.map((l) => ({
+      employeeNumber: workerById.get(l.workerId)?.employee_number ?? "",
       workerName: workerById.get(l.workerId)?.full_name ?? l.workerId,
       jobNumber: jobById.get(l.jobId)?.job_number ?? l.jobId,
       totalHours: l.hours,

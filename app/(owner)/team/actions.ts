@@ -30,7 +30,7 @@ async function freshPin(supabase: Awaited<ReturnType<typeof createClient>>): Pro
 // Foreman/Worker: no login, identified by PIN at the kiosk. The PIN is
 // auto-generated here and hashed server-side via the set_worker_pin RPC — this
 // app never stores or transmits a plaintext PIN anywhere else.
-export async function addCrewMember(formData: FormData): Promise<{ name: string; pin: string }> {
+export async function addCrewMember(formData: FormData): Promise<{ name: string; pin: string; employeeNumber: string | null }> {
   const user = await getCurrentUser();
   if (!user) throw new Error("Not signed in");
   const supabase = await createClient();
@@ -83,7 +83,7 @@ export async function addCrewMember(formData: FormData): Promise<{ name: string;
   }
 
   revalidatePath("/team");
-  return { name: fullName, pin };
+  return { name: fullName, pin, employeeNumber: (profile as { employee_number?: string | null }).employee_number ?? null };
 }
 
 // Owner/PM: real login, invited by email. Creates a placeholder profile with

@@ -6,6 +6,7 @@ import type * as Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { createClient } from "@/lib/supabase/client";
 import { Tag } from "@/components/ui/Tag";
+import { personLabel } from "@/lib/employeeNumber";
 
 export interface LiveEntry {
   id: string;
@@ -26,6 +27,7 @@ export interface LivePerson {
   id: string;
   full_name: string;
   role: string;
+  employee_number?: string | null;
 }
 export interface LiveJob {
   id: string;
@@ -171,7 +173,7 @@ export function LiveCrew({ entries, idle, jobs, me }: { entries: LiveEntry[]; id
     if (!job) return setMsg({ ok: false, text: "Pick a site first." });
     const at = pick(inTime || undefined);
     if (typeof at === "string") return setMsg({ ok: false, text: at });
-    if (!window.confirm(`Clock IN ${p.full_name} at ${job.job_number} at ${stamp(at.toISOString())}?`)) return;
+    if (!window.confirm(`Clock IN ${personLabel(p)} at ${job.job_number} at ${stamp(at.toISOString())}?`)) return;
     setBusy(p.id);
     setMsg(null);
     const row = { company_id: job.company_id, job_id: job.id, worker_id: p.id, clock_in_at: at.toISOString() };
@@ -179,7 +181,7 @@ export function LiveCrew({ entries, idle, jobs, me }: { entries: LiveEntry[]; id
     if (error && missingColumn(error.message)) ({ error } = await sb.from("time_entries").insert(row));
     setBusy(null);
     if (error) return setMsg({ ok: false, text: `Not saved: ${error.message}` });
-    setMsg({ ok: true, text: `${p.full_name} clocked in at ${job.job_number}.` });
+    setMsg({ ok: true, text: `${personLabel(p)} clocked in at ${job.job_number}.` });
     router.refresh();
   }
 
@@ -301,7 +303,7 @@ export function LiveCrew({ entries, idle, jobs, me }: { entries: LiveEntry[]; id
           {idle.map((p) => (
             <div key={p.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, borderTop: "1px solid var(--line)", padding: "8px 0" }}>
               <div>
-                <div style={{ fontWeight: 600, fontSize: 14 }}>{p.full_name}</div>
+                <div style={{ fontWeight: 600, fontSize: 14 }}>{personLabel(p)}</div>
                 <div style={{ fontSize: 12, color: "var(--mute)", textTransform: "capitalize" }}>{p.role}</div>
               </div>
               <button type="button" className="cc-btn lime sm" disabled={busy === p.id || jobs.length === 0} onClick={() => clockIn(p)}>

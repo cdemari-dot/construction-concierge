@@ -7,6 +7,7 @@ import { JobBudgetForm } from "@/components/jobs/JobBudgetForm";
 import { JobLabourForm } from "@/components/jobs/JobLabourForm";
 import { JobPmSelect } from "@/components/jobs/JobPmSelect";
 import { schedulesFromDb } from "@/lib/union/fromDb";
+import { personLabel } from "@/lib/employeeNumber";
 import type { ChangeOrder, Job, JobFinancialSummary, Profile, UnionRateSchedule } from "@/lib/types/database";
 
 export default async function JobDetailPage({ params }: { params: Promise<{ jobId: string }> }) {
@@ -22,7 +23,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
     supabase.rpc("job_allocation", { p_job: jobId }),
     supabase.from("union_rate_schedules").select("*"),
   ]);
-  const pmOptions = ((pms ?? []) as Profile[]).filter((p) => p.email).map((p) => ({ id: p.id, label: `${p.full_name} (${p.email})` }));
+  const pmOptions = ((pms ?? []) as Profile[]).filter((p) => p.email).map((p) => ({ id: p.id, label: `${personLabel(p)} (${p.email})` }));
 
   if (!job) notFound();
 

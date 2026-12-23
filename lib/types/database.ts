@@ -32,6 +32,7 @@ export interface Profile {
   role: UserRole;
   phone: string | null;
   pin_hash: string | null;
+  employee_number: string | null;
   status: ProfileStatus;
   created_at: string;
 }
@@ -378,6 +379,7 @@ export interface WhoIsClockedIn {
   worker_role: UserRole;
   clock_in_at: string;
   geofence_ok: boolean | null;
+  worker_employee_number?: string | null;
 }
 
 export type BidStage = "lead" | "estimating" | "submitted" | "won" | "lost";
