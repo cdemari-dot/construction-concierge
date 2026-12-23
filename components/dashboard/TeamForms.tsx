@@ -30,7 +30,7 @@ export function AddCrewForm() {
           setError(null);
           try {
             const r = await addCrewMember(formData);
-            setNotice(`${r.name}'s PIN is ${r.pin}. It stays visible on this page.`);
+            setNotice(`${r.employeeNumber ? `${r.employeeNumber} · ` : ""}${r.name}'s PIN is ${r.pin}. It stays visible on this page.`);
             (document.getElementById("add-crew-form") as HTMLFormElement)?.reset();
           } catch (e) {
             setError(e instanceof Error ? e.message : "Failed to add crew member");
@@ -53,7 +53,7 @@ export function AddCrewForm() {
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
         <input name="phone" placeholder="Phone (optional)" style={inputStyle} />
-        <div style={{ ...inputStyle, color: "var(--mute)", display: "flex", alignItems: "center" }}>PIN is made for you</div>
+        <div style={{ ...inputStyle, color: "var(--mute)", display: "flex", alignItems: "center" }}>PIN and employee # made for you</div>
       </div>
       <label style={{ fontSize: 11.5, color: "var(--mute)", display: "grid", gap: 4 }}>
         Hourly cost to you, $/hr (wage plus payroll burden — only Owner/PM can see this)
@@ -114,6 +114,7 @@ export function InviteTeamForm() {
           <option value="kiosk">Kiosk login (jobsite iPad, Crew Punch)</option>
         </select>
       </div>
+      <div style={{ ...inputStyle, color: "var(--mute)", display: "flex", alignItems: "center" }}>People get the next employee number automatically</div>
       <input name="email" type="email" placeholder="Email" required style={inputStyle} />
       <button className="cc-btn lime" type="submit" disabled={pending} style={{ justifySelf: "start" }}>
         {pending ? "Inviting…" : "Send invite"}
@@ -134,7 +135,7 @@ export function CrewRow({ profile, isSelf, rate, pin }: { profile: Profile; isSe
   return (
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid var(--line)", padding: "10px 0", fontSize: 13 }}>
       <div>
-        <b>{profile.full_name}</b>{" "}
+        <b>{profile.employee_number ? `${profile.employee_number} · ` : ""}{profile.full_name}</b>{" "}
         <span style={{ color: "var(--mute)" }}>
           · {profile.role}
           {profile.status === "inactive" ? " · inactive" : ""}

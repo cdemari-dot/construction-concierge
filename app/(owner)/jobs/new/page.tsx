@@ -4,6 +4,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SetupBanner } from "@/components/ui/SetupBanner";
 import { createJob } from "../actions";
 import { GeoFields } from "@/components/jobs/GeoFields";
+import { personLabel } from "@/lib/employeeNumber";
 import type { Client, Profile } from "@/lib/types/database";
 
 const inputStyle: React.CSSProperties = {
@@ -88,7 +89,7 @@ export default async function NewJobPage() {
             <option value="">— unassigned —</option>
             {foremanList.map((f) => (
               <option key={f.id} value={f.id}>
-                {f.full_name}
+                {personLabel(f)}
               </option>
             ))}
           </select>
@@ -100,7 +101,7 @@ export default async function NewJobPage() {
             <option value="">— none (copies go to the owner) —</option>
             {pmList.map((f) => (
               <option key={f.id} value={f.id}>
-                {f.full_name} ({f.email})
+                {personLabel(f)} ({f.email})
               </option>
             ))}
           </select>

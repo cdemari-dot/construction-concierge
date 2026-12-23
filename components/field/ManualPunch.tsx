@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { todayToronto } from "@/lib/today";
+import { personLabel } from "@/lib/employeeNumber";
 
 interface Site {
   id: string;
@@ -14,6 +15,7 @@ interface Person {
   id: string;
   full_name: string;
   role: string;
+  employee_number?: string | null;
 }
 interface Open {
   id: string;
@@ -48,7 +50,7 @@ export function ManualPunch({ supabase, sites, me, preferredSite }: { supabase: 
 
   const load = useCallback(async () => {
     const [p, e] = await Promise.all([
-      supabase.from("profiles").select("id, full_name, role").in("role", ["worker", "foreman"]).eq("status", "active").order("full_name"),
+      supabase.from("profiles").select("id, full_name, role, employee_number").in("role", ["worker", "foreman"]).eq("status", "active").order("full_name"),
       supabase.from("time_entries").select("id, worker_id, job_id, clock_in_at").is("clock_out_at", null),
     ]);
     if (p.error || e.error) return setMsg({ ok: false, text: `Could not load the crew: ${(p.error ?? e.error)!.message}` });
@@ -62,8 +64,8 @@ export function ManualPunch({ supabase, sites, me, preferredSite }: { supabase: 
   async function punch(person: Person, entry: Open | undefined) {
     const at = chosenTime(time);
     if (!at) return setMsg({ ok: false, text: "That time is still in the future." });
-    if (entry && at.getTime() < Date.parse(entry.clock_in_at)) return setMsg({ ok: false, text: `${person.full_name} clocked in at ${clock(entry.clock_in_at)}. Pick a later time.` });
-    if (!window.confirm(`${entry ? "Clock OUT" : "Clock IN"} ${person.full_name} at ${hm(at)}?`)) return;
+    if (entry && at.getTime() < Date.parse(entry.clock_in_at)) return setMsg({ ok: false, text: `${personLabel(person)} clocked in at ${clock(entry.clock_in_at)}. Pick a later time.` });
+    if (!window.confirm(`${entry ? "Clock OUT" : "Clock IN"} ${personLabel(person)} at ${hm(at)}?`)) return;
     setBusy(person.id);
     setMsg(null);
 
@@ -79,7 +81,7 @@ export function ManualPunch({ supabase, sites, me, preferredSite }: { supabase: 
     }
     setBusy(null);
     if (error) return setMsg({ ok: false, text: `Not saved: ${error.message}` });
-    setMsg({ ok: true, text: `${person.full_name} clocked ${entry ? "out" : "in"} at ${hm(at)}.` });
+    setMsg({ ok: true, text: `${personLabel(person)} clocked ${entry ? "out" : "in"} at ${hm(at)}.` });
     await load();
   }
 
@@ -124,7 +126,7 @@ export function ManualPunch({ supabase, sites, me, preferredSite }: { supabase: 
         return (
           <div key={p.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, borderTop: "1px solid var(--line)", padding: "8px 0" }}>
             <div>
-              <div style={{ fontWeight: 600, fontSize: 14 }}>{p.full_name}</div>
+              <div style={{ fontWeight: 600, fontSize: 14 }}>{personLabel(p)}</div>
               <div style={{ fontSize: 12, color: "var(--mute)" }}>{entry ? `In since ${clock(entry.clock_in_at)}${where ? ` at ${where}` : ""}` : "Not clocked in"}</div>
             </div>
             <button type="button" className={`cc-btn sm ${entry ? "ghost" : "lime"}`} disabled={busy === p.id} onClick={() => punch(p, entry)}>

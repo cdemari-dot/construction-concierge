@@ -6,6 +6,7 @@ import { QrLink } from "@/components/dashboard/QrLink";
 import { getCurrentUser } from "@/lib/auth/session";
 import { supabaseServiceRoleKey } from "@/lib/supabase/env";
 import { makeToken } from "@/lib/deviceToken";
+import { personLabel } from "@/lib/employeeNumber";
 import type { Job } from "@/lib/types/database";
 
 export default async function FieldPage() {
@@ -21,8 +22,8 @@ export default async function FieldPage() {
   const company = supabaseServiceRoleKey && me && (me.profile.role === "owner" || me.profile.role === "pm") ? me.profile.company_id : null;
   const { data } = await supabase.from("jobs").select("*").eq("status", "active").order("job_number");
   const jobs = (data ?? []) as Job[];
-  const { data: fm } = await supabase.from("profiles").select("id,full_name").eq("role", "foreman").eq("status", "active").order("full_name");
-  const foremen = (fm ?? []) as { id: string; full_name: string }[];
+  const { data: fm } = await supabase.from("profiles").select("id,full_name,employee_number").eq("role", "foreman").eq("status", "active").order("full_name");
+  const foremen = (fm ?? []) as { id: string; full_name: string; employee_number?: string | null }[];
 
   return (
     <div>
@@ -51,7 +52,7 @@ export default async function FieldPage() {
       {company ? (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 12, marginBottom: 24 }}>
           {foremen.map((f) => (
-            <QrLink secret origin={origin} key={f.id} path={`/crew/setup?t=${makeToken(f.id, "foreman", 86400)}`} label={f.full_name} hint="Personal link. The foreman scans it once on their phone and stays in: no PIN or email. Opens their sites and who is punched in. Valid 24 hours to scan." />
+            <QrLink secret origin={origin} key={f.id} path={`/crew/setup?t=${makeToken(f.id, "foreman", 86400)}`} label={personLabel(f)} hint="Personal link. The foreman scans it once on their phone and stays in: no PIN or email. Opens their sites and who is punched in. Valid 24 hours to scan." />
           ))}
           {foremen.length === 0 && <div className="cc-card" style={{ color: "var(--mute)" }}>No foremen yet. Add one under Team.</div>}
         </div>

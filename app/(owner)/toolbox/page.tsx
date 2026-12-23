@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SetupBanner } from "@/components/ui/SetupBanner";
 import { ToolboxForm } from "@/components/dashboard/ToolboxForm";
+import { personLabel } from "@/lib/employeeNumber";
 import type { Job, ToolboxTalk } from "@/lib/types/database";
 
 export default async function ToolboxPage() {
@@ -11,11 +12,11 @@ export default async function ToolboxPage() {
     supabase.from("jobs").select("id, job_number, name").eq("status", "active").order("job_number"),
     supabase.from("toolbox_talks").select("*").order("talk_date", { ascending: false }).limit(30),
     supabase.from("toolbox_talk_acknowledgements").select("toolbox_talk_id, worker_id, acknowledged_at"),
-    supabase.from("profiles").select("id, full_name"),
+    supabase.from("profiles").select("id, full_name, employee_number"),
   ]);
   const jobList = (jobs ?? []) as Pick<Job, "id" | "job_number" | "name">[];
   const label = new Map(jobList.map((j) => [j.id, j.job_number]));
-  const names = new Map(((people ?? []) as { id: string; full_name: string }[]).map((p) => [p.id, p.full_name]));
+  const names = new Map(((people ?? []) as { id: string; full_name: string; employee_number?: string | null }[]).map((p) => [p.id, personLabel(p)]));
   const signers = new Map<string, string[]>();
   for (const a of (acks ?? []) as { toolbox_talk_id: string; worker_id: string; acknowledged_at: string }[]) {
     const time = new Date(a.acknowledged_at).toLocaleTimeString("en-CA", { hour: "2-digit", minute: "2-digit", timeZone: "America/Toronto" });
