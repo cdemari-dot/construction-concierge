@@ -4,22 +4,25 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SetupBanner } from "@/components/ui/SetupBanner";
 import { AddCrewForm, CrewRow, InviteTeamForm } from "@/components/dashboard/TeamForms";
 import { openPin } from "@/lib/pinVault";
-import type { PayRate, Profile } from "@/lib/types/database";
+import { schedulesFromDb } from "@/lib/union/fromDb";
+import type { PayRate, Profile, UnionRateSchedule } from "@/lib/types/database";
 
 export default async function TeamPage() {
   if (!isSupabaseConfigured) return <SetupBanner />;
 
   const supabase = await createClient();
-  const [{ data: profiles }, { data: rates }, { data: vault }, me] = await Promise.all([
+  const [{ data: profiles }, { data: rates }, { data: vault }, { data: schedules }, me] = await Promise.all([
     supabase.from("profiles").select("*").order("created_at", { ascending: true }),
     supabase.from("pay_rates").select("*"),
     supabase.from("pin_vault").select("profile_id, pin_enc"), // Owner/PM only by RLS; empty if the table is not created yet
+    supabase.from("union_rate_schedules").select("*"),
     getCurrentUser(),
   ]);
   const canSee = me?.profile.role === "owner" || me?.profile.role === "pm";
   const pinBy = new Map(canSee ? ((vault ?? []) as { profile_id: string; pin_enc: string }[]).map((v) => [v.profile_id, openPin(v.pin_enc)]) : []);
   const list = (profiles ?? []) as Profile[];
-  const rateBy = new Map(((rates ?? []) as PayRate[]).map((r) => [r.profile_id, Number(r.hourly_rate)]));
+  const rateBy = new Map(((rates ?? []) as PayRate[]).map((r) => [r.profile_id, r]));
+  const scheduleRows = schedulesFromDb((schedules ?? []) as UnionRateSchedule[]);
 
   return (
     <div>
@@ -27,11 +30,11 @@ export default async function TeamPage() {
         Team
       </h1>
       <p style={{ color: "var(--mute)", fontSize: 13, marginBottom: 16 }}>
-        Workers (and Foremen) get a PIN for the kiosk. A Foreman can also be invited with a login so they can use the field app on their own phone. Set each person&apos;s loaded hourly cost (wage plus burden) so jobs show real labour margin — only Owner/PM can see rates.
+        Workers (and Foremen) get a PIN for the kiosk. A Foreman can also be invited with a login so they can use the field app on their own phone. Set each person as non-union (typed hourly cost) or union (LiUNA Local 506 or 183). Union labour uses the live Total Package for today&apos;s date and Day/Night shift — only Owner/PM can see rates.
       </p>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16, marginBottom: 16 }}>
-        <AddCrewForm />
+        <AddCrewForm schedules={scheduleRows} />
         <InviteTeamForm />
       </div>
 
@@ -41,7 +44,7 @@ export default async function TeamPage() {
         </h3>
         <div>
           {list.map((p) => (
-            <CrewRow key={p.id} profile={p} isSelf={p.id === me?.profile.id} rate={rateBy.get(p.id) ?? null} pin={pinBy.get(p.id) ?? null} />
+            <CrewRow key={p.id} profile={p} isSelf={p.id === me?.profile.id} rate={rateBy.get(p.id) ?? null} pin={pinBy.get(p.id) ?? null} schedules={scheduleRows} />
           ))}
           {list.length === 0 && <div style={{ color: "var(--mute)", fontSize: 13, paddingTop: 10 }}>No one yet.</div>}
         </div>

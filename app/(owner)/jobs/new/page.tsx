@@ -4,7 +4,9 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SetupBanner } from "@/components/ui/SetupBanner";
 import { createJob } from "../actions";
 import { GeoFields } from "@/components/jobs/GeoFields";
-import type { Client, Profile } from "@/lib/types/database";
+import { NewJobLabourFields } from "@/components/jobs/NewJobLabourFields";
+import { schedulesFromDb } from "@/lib/union/fromDb";
+import type { Client, Profile, UnionRateSchedule } from "@/lib/types/database";
 
 const inputStyle: React.CSSProperties = {
   background: "var(--panel)",
@@ -20,10 +22,11 @@ export default async function NewJobPage() {
   if (!isSupabaseConfigured) return <SetupBanner />;
 
   const supabase = await createClient();
-  const [{ data: clients }, { data: foremen }, { data: pms }] = await Promise.all([
+  const [{ data: clients }, { data: foremen }, { data: pms }, { data: schedules }] = await Promise.all([
     supabase.from("clients").select("*").order("name"),
     supabase.from("profiles").select("*").eq("role", "foreman").eq("status", "active"),
     supabase.from("profiles").select("*").in("role", ["pm", "owner"]).eq("status", "active"),
+    supabase.from("union_rate_schedules").select("*"),
   ]);
   const pmList = ((pms ?? []) as Profile[]).filter((p) => p.email);
   const clientList = (clients ?? []) as Client[];
@@ -93,6 +96,8 @@ export default async function NewJobPage() {
             ))}
           </select>
         </label>
+
+        <NewJobLabourFields schedules={schedulesFromDb((schedules ?? []) as UnionRateSchedule[])} />
 
         <label style={{ fontSize: 12, color: "var(--mute)", display: "grid", gap: 4 }}>
           PM for this job (gets a copy of every signed T&amp;M ticket)

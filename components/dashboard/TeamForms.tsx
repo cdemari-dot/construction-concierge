@@ -2,8 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { GivePhoneLogin } from "./GivePhoneLogin";
-import { addCrewMember, cancelInvite, changeWorkerPin, resetKioskCode, deactivateCrewMember, reactivateCrewMember, inviteTeamMember, resendTeamInvite, setPayRate } from "@/app/(owner)/team/actions";
-import type { Profile } from "@/lib/types/database";
+import { addCrewMember, cancelInvite, changeWorkerPin, resetKioskCode, deactivateCrewMember, reactivateCrewMember, inviteTeamMember, resendTeamInvite, setLabourAssignment, setPayRate } from "@/app/(owner)/team/actions";
+import { UnionLabourFields } from "@/components/dashboard/UnionLabourFields";
+import { DEFAULT_CLASSIFICATION, type LabourSource, type UnionLocal, type UnionRateRow } from "@/lib/union/rates";
+import type { PayRate, Profile } from "@/lib/types/database";
 
 const inputStyle: React.CSSProperties = {
   background: "var(--panel)",
@@ -16,10 +18,13 @@ const inputStyle: React.CSSProperties = {
   minWidth: 0,
 };
 
-export function AddCrewForm() {
+export function AddCrewForm({ schedules }: { schedules: UnionRateRow[] }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [source, setSource] = useState<LabourSource>("non_union");
+  const [local, setLocal] = useState<UnionLocal>("506");
+  const [classification, setClassification] = useState(DEFAULT_CLASSIFICATION);
 
   return (
     <form
@@ -55,10 +60,27 @@ export function AddCrewForm() {
         <input name="phone" placeholder="Phone (optional)" style={inputStyle} />
         <div style={{ ...inputStyle, color: "var(--mute)", display: "flex", alignItems: "center" }}>PIN is made for you</div>
       </div>
-      <label style={{ fontSize: 11.5, color: "var(--mute)", display: "grid", gap: 4 }}>
-        Hourly cost to you, $/hr (wage plus payroll burden — only Owner/PM can see this)
-        <input name="hourly_rate" type="number" min="0" step="0.01" placeholder="e.g. 48.50" style={inputStyle} />
-      </label>
+      <input type="hidden" name="labour_source" value={source} />
+      <input type="hidden" name="union_local" value={local} />
+      <input type="hidden" name="union_classification" value={classification} />
+      <UnionLabourFields
+        source={source}
+        local={local}
+        classification={classification}
+        onSource={(v) => setSource(v === "union" ? "union" : "non_union")}
+        onLocal={(v) => {
+          setLocal(v);
+          setClassification(DEFAULT_CLASSIFICATION);
+        }}
+        onClassification={setClassification}
+        schedules={schedules}
+      />
+      {source !== "union" && (
+        <label style={{ fontSize: 11.5, color: "var(--mute)", display: "grid", gap: 4 }}>
+          Hourly cost to you, $/hr (wage plus payroll burden — only Owner/PM can see this)
+          <input name="hourly_rate" type="number" min="0" step="0.01" placeholder="e.g. 48.50" style={inputStyle} />
+        </label>
+      )}
       <button className="cc-btn lime" type="submit" disabled={pending} style={{ justifySelf: "start" }}>
         {pending ? "Adding…" : "Add to crew"}
       </button>
@@ -122,17 +144,21 @@ export function InviteTeamForm() {
   );
 }
 
-export function CrewRow({ profile, isSelf, rate, pin }: { profile: Profile; isSelf: boolean; rate: number | null; pin: string | null }) {
+export function CrewRow({ profile, isSelf, rate, pin, schedules }: { profile: Profile; isSelf: boolean; rate: PayRate | null; pin: string | null; schedules: UnionRateRow[] }) {
   const [newPin, setNewPin] = useState<string | null>(null);
   const [emailed, setEmailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const hasLogin = profile.role === "owner" || profile.role === "pm";
-  const [rateText, setRateText] = useState(rate == null ? "" : String(rate));
+  const [rateText, setRateText] = useState(rate?.hourly_rate == null ? "" : String(rate.hourly_rate));
   const [rateSaved, setRateSaved] = useState(false);
+  const [source, setSource] = useState<LabourSource>(rate?.labour_source === "union" ? "union" : "non_union");
+  const [local, setLocal] = useState<UnionLocal>(rate?.union_local === "183" ? "183" : "506");
+  const [classification, setClassification] = useState(rate?.union_classification || DEFAULT_CLASSIFICATION);
 
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid var(--line)", padding: "10px 0", fontSize: 13 }}>
+    <div style={{ display: "grid", gap: 8, borderTop: "1px solid var(--line)", padding: "10px 0", fontSize: 13 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
       <div>
         <b>{profile.full_name}</b>{" "}
         <span style={{ color: "var(--mute)" }}>
@@ -155,9 +181,9 @@ export function CrewRow({ profile, isSelf, rate, pin }: { profile: Profile; isSe
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
         {error && <span style={{ color: "var(--red)", fontSize: 11.5 }}>{error}</span>}
         {emailed && !error && <span style={{ fontSize: 11.5 }}>Email sent</span>}
-        {(
+        {source !== "union" && (
           <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }} title="Loaded cost per hour: wage plus payroll burden. Only Owner/PM can see this.">
-            {rate == null && !rateSaved && <span className="cc-tag amber">no rate set</span>}
+            {rate?.hourly_rate == null && !rateSaved && <span className="cc-tag amber">no rate set</span>}
             <span style={{ color: "var(--mute)", fontSize: 11.5 }}>$</span>
             <input
               value={rateText}
@@ -291,6 +317,47 @@ export function CrewRow({ profile, isSelf, rate, pin }: { profile: Profile; isSe
           </button>
         )}
       </div>
+      </div>
+      {profile.role !== "kiosk" && (
+        <div style={{ display: "grid", gap: 8, maxWidth: 560 }}>
+          <UnionLabourFields
+            source={source}
+            local={local}
+            classification={classification}
+            onSource={(v) => setSource(v === "union" ? "union" : "non_union")}
+            onLocal={(v) => {
+              setLocal(v);
+              setClassification(DEFAULT_CLASSIFICATION);
+            }}
+            onClassification={setClassification}
+            schedules={schedules}
+          />
+          <button
+            className="cc-btn ghost sm"
+            type="button"
+            disabled={pending}
+            style={{ justifySelf: "start" }}
+            onClick={() =>
+              startTransition(async () => {
+                setError(null);
+                try {
+                  await setLabourAssignment(profile.id, {
+                    labour_source: source,
+                    union_local: source === "union" ? local : null,
+                    union_classification: classification,
+                    hourly_rate: rateText.trim() === "" ? null : Number(rateText),
+                  });
+                  setRateSaved(true);
+                } catch (e) {
+                  setError(e instanceof Error ? e.message : "Failed");
+                }
+              })
+            }
+          >
+            Save labour
+          </button>
+        </div>
+      )}
     </div>
   );
 }
