@@ -6,6 +6,7 @@ import { createJob } from "../actions";
 import { GeoFields } from "@/components/jobs/GeoFields";
 import { NewJobLabourFields } from "@/components/jobs/NewJobLabourFields";
 import { schedulesFromDb } from "@/lib/union/fromDb";
+import { schedulesOrOfficial } from "@/lib/union/teamRate";
 import { personLabel } from "@/lib/employeeNumber";
 import type { Client, Profile, UnionRateSchedule } from "@/lib/types/database";
 
@@ -98,7 +99,7 @@ export default async function NewJobPage() {
           </select>
         </label>
 
-        <NewJobLabourFields schedules={schedulesFromDb((schedules ?? []) as UnionRateSchedule[])} />
+        <NewJobLabourFields schedules={schedulesOrOfficial(schedulesFromDb((schedules ?? []) as UnionRateSchedule[]))} />
 
         <label style={{ fontSize: 12, color: "var(--mute)", display: "grid", gap: 4 }}>
           PM for this job (gets a copy of every signed T&amp;M ticket)
