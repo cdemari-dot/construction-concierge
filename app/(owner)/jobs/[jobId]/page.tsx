@@ -4,21 +4,24 @@ import { StatCard } from "@/components/ui/StatCard";
 import { Tag } from "@/components/ui/Tag";
 import { fmt } from "@/lib/format";
 import { JobBudgetForm } from "@/components/jobs/JobBudgetForm";
+import { JobLabourForm } from "@/components/jobs/JobLabourForm";
 import { JobPmSelect } from "@/components/jobs/JobPmSelect";
+import { schedulesFromDb } from "@/lib/union/fromDb";
 import { personLabel } from "@/lib/employeeNumber";
-import type { ChangeOrder, Job, JobFinancialSummary, Profile } from "@/lib/types/database";
+import type { ChangeOrder, Job, JobFinancialSummary, Profile, UnionRateSchedule } from "@/lib/types/database";
 
 export default async function JobDetailPage({ params }: { params: Promise<{ jobId: string }> }) {
   const { jobId } = await params;
   const supabase = await createClient();
 
-  const [{ data: job }, { data: summary }, { data: changeOrders }, { data: pms }, { data: budget }, { data: alloc }] = await Promise.all([
+  const [{ data: job }, { data: summary }, { data: changeOrders }, { data: pms }, { data: budget }, { data: alloc }, { data: schedules }] = await Promise.all([
     supabase.from("jobs").select("*").eq("id", jobId).maybeSingle(),
     supabase.from("job_financial_summary").select("*").eq("job_id", jobId).maybeSingle(),
     supabase.from("change_orders").select("*").eq("job_id", jobId).order("created_at", { ascending: false }),
     supabase.from("profiles").select("*").in("role", ["pm", "owner"]).eq("status", "active"),
     supabase.from("job_budgets").select("*").eq("job_id", jobId).maybeSingle(),
     supabase.rpc("job_allocation", { p_job: jobId }),
+    supabase.from("union_rate_schedules").select("*"),
   ]);
   const pmOptions = ((pms ?? []) as Profile[]).filter((p) => p.email).map((p) => ({ id: p.id, label: `${personLabel(p)} (${p.email})` }));
 
@@ -44,6 +47,14 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
       </div>
 
       <JobPmSelect jobId={j.id} current={j.pm_id} options={pmOptions} />
+
+      <JobLabourForm
+        jobId={j.id}
+        source={j.default_labour_source ?? null}
+        local={j.default_union_local ?? null}
+        classification={j.default_union_classification ?? null}
+        schedules={schedulesFromDb((schedules ?? []) as UnionRateSchedule[])}
+      />
 
       <JobBudgetForm
         jobId={j.id}

@@ -12,7 +12,9 @@ import { planScale, type GateStatus } from "@/lib/scale/plan";
 import { fmt } from "@/lib/format";
 import { DEMO_ASSUMPTIONS, DEMO_BANK, DEMO_BILLS, DEMO_INVOICES } from "@/lib/demo/finance";
 import { todayToronto } from "@/lib/today";
-import type { Bid, Bill, CashFlowAssumptions, CompanyCashPosition, Invoice, Job, JobFinancialSummary, JobLabourCost } from "@/lib/types/database";
+import type { Bid, Bill, CashFlowAssumptions, CompanyCashPosition, Invoice, Job, JobFinancialSummary, JobLabourCost, UnionRateSchedule } from "@/lib/types/database";
+import { schedulesFromDb } from "@/lib/union/fromDb";
+import { isUnionLocal, pickSchedule } from "@/lib/union/rates";
 
 const ICON: Record<GateStatus, string> = { pass: "✓", warn: "!", fail: "✕" };
 const COLOR: Record<GateStatus, string> = { pass: "var(--lime)", warn: "var(--amber)", fail: "var(--red)" };
@@ -21,7 +23,7 @@ export default async function ScalePage({ searchParams }: { searchParams: Promis
   if (!isSupabaseConfigured) return <SetupBanner />;
   const demo = (await searchParams).demo === "1";
   const supabase = await createClient();
-  const [{ data: invRows }, { data: billRows }, { data: jobRows }, { data: cashRow }, { data: aRow }, { data: fin }, { data: labour }, { data: bidRows }, { data: rates }] = await Promise.all([
+  const [{ data: invRows }, { data: billRows }, { data: jobRows }, { data: cashRow }, { data: aRow }, { data: fin }, { data: labour }, { data: bidRows }, { data: rates }, { data: scheduleRows }] = await Promise.all([
     supabase.from("invoices").select("*"),
     supabase.from("bills").select("*").eq("status", "unpaid"),
     supabase.from("jobs").select("*"),
@@ -30,7 +32,8 @@ export default async function ScalePage({ searchParams }: { searchParams: Promis
     supabase.from("job_financial_summary").select("*"),
     supabase.from("job_labour_cost").select("*"),
     supabase.from("bids").select("*"),
-    supabase.from("pay_rates").select("hourly_rate"),
+    supabase.from("pay_rates").select("hourly_rate, labour_source, union_local, union_classification"),
+    supabase.from("union_rate_schedules").select("*"),
   ]);
   const a = demo ? DEMO_ASSUMPTIONS : ((aRow as CashFlowAssumptions | null) ?? blankAssumptions);
 
@@ -72,7 +75,15 @@ export default async function ScalePage({ searchParams }: { searchParams: Promis
     return job && job.status === "active" ? s + Math.max(0, r.contract_value - r.total_invoiced) : s;
   }, 0);
 
-  const rateList = ((rates ?? []) as { hourly_rate: number }[]).map((r) => Number(r.hourly_rate));
+  const schedules = schedulesFromDb((scheduleRows ?? []) as UnionRateSchedule[]);
+  const rateList = ((rates ?? []) as { hourly_rate: number | null; labour_source?: string; union_local?: string | null; union_classification?: string | null }[])
+    .map((r) => {
+      if (r.labour_source === "union" && isUnionLocal(r.union_local)) {
+        return pickSchedule(schedules, r.union_local, r.union_classification || "journeyperson", today)?.total_package ?? null;
+      }
+      return r.hourly_rate == null ? null : Number(r.hourly_rate);
+    })
+    .filter((n): n is number => n != null);
   const avgHourlyRate = rateList.length ? rateList.reduce((s, r) => s + r, 0) / rateList.length : null;
 
   const plan = planScale(

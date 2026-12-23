@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { geocode } from "@/lib/geocode";
+import { DEFAULT_CLASSIFICATION, isLabourSource, isUnionLocal } from "@/lib/union/rates";
 
 export async function createJob(formData: FormData) {
   const user = await getCurrentUser();
@@ -39,6 +40,12 @@ export async function createJob(formData: FormData) {
       foreman_id: foremanId,
       pm_id: pmId,
       start_date: String(formData.get("start_date") || "") || null,
+      default_labour_source: String(formData.get("default_labour_source") || "") || null,
+      default_union_local: String(formData.get("default_labour_source") || "") === "union" ? String(formData.get("default_union_local") || "") || null : null,
+      default_union_classification:
+        String(formData.get("default_labour_source") || "") === "union"
+          ? String(formData.get("default_union_classification") || DEFAULT_CLASSIFICATION)
+          : null,
     })
     .select()
     .single();
@@ -105,4 +112,32 @@ export async function saveJobBudget(
     throw new Error(error.message);
   }
   revalidatePath(`/jobs/${jobId}`);
+}
+
+export async function setJobLabourDefault(
+  jobId: string,
+  v: { labour_source: string | null; union_local: string | null; union_classification: string | null },
+) {
+  const user = await getCurrentUser();
+  if (!user) throw new Error("Not signed in");
+  if (user.profile.role !== "owner" && user.profile.role !== "pm") throw new Error("Only the owner or PM can set job labour");
+  if (v.labour_source != null && !isLabourSource(v.labour_source)) throw new Error("Pick non-union or union labour.");
+  if (v.labour_source === "union" && !isUnionLocal(v.union_local)) throw new Error("Pick LiUNA Local 506 or Local 183.");
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("jobs")
+    .update({
+      default_labour_source: v.labour_source,
+      default_union_local: v.labour_source === "union" ? v.union_local : null,
+      default_union_classification: v.labour_source === "union" ? v.union_classification || DEFAULT_CLASSIFICATION : null,
+    })
+    .eq("id", jobId);
+  if (error) {
+    if (/default_labour_source|schema cache/i.test(error.message)) {
+      throw new Error("Union rates aren't set up yet: run migration 0036_union_labour_rates.sql in the Supabase SQL editor.");
+    }
+    throw new Error(error.message);
+  }
+  revalidatePath(`/jobs/${jobId}`);
+  revalidatePath("/jobs");
 }

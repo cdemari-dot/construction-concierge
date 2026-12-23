@@ -21,6 +21,7 @@ export interface LiveEntry {
   gps: boolean;
   photo: boolean;
   geofenceOk: boolean | null;
+  shiftType: "auto" | "day" | "night";
 }
 export interface LivePerson {
   id: string;
@@ -46,7 +47,7 @@ const localValue = (d: Date) => {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 };
-const missingColumn = (m: string) => /manual_(in|out)_by|schema cache/i.test(m);
+const missingColumn = (m: string) => /manual_(in|out)_by|shift_type|schema cache/i.test(m);
 
 // Empty means "now". A typed time must be after clock-in and not in the future.
 function pick(value: string | undefined, notBefore?: string): Date | string {
@@ -254,6 +255,30 @@ export function LiveCrew({ entries, idle, jobs, me }: { entries: LiveEntry[]; id
                 <button type="button" className="cc-btn ghost sm" disabled={busy === e.id} onClick={() => clockOut(e)}>
                   {busy === e.id ? "…" : times[e.id] ? "Clock out at that time" : "Clock out now"}
                 </button>
+                <select
+                  aria-label={`Shift for ${e.name}`}
+                  value={e.shiftType}
+                  disabled={busy === e.id}
+                  onChange={(ev) => {
+                    const shift_type = ev.target.value as "auto" | "day" | "night";
+                    setBusy(e.id);
+                    void sb
+                      .from("time_entries")
+                      .update({ shift_type })
+                      .eq("id", e.id)
+                      .then(({ error }) => {
+                        setBusy(null);
+                        if (error) setMsg({ ok: false, text: `Shift not saved: ${error.message}` });
+                        else router.refresh();
+                      });
+                  }}
+                  className="fa-input"
+                  style={{ width: "auto" }}
+                >
+                  <option value="auto">Shift: auto</option>
+                  <option value="day">Day</option>
+                  <option value="night">Night</option>
+                </select>
               </div>
             </div>
           ))}

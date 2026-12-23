@@ -64,6 +64,9 @@ export interface Job {
   pm_id: string | null;
   percent_complete: number;
   start_date: string | null;
+  default_labour_source: "non_union" | "union" | null;
+  default_union_local: "183" | "506" | null;
+  default_union_classification: string | null;
   created_at: string;
 }
 
@@ -97,6 +100,10 @@ export interface TimeEntry {
   clock_out_photo_path: string | null;
   injury_reported: boolean;
   off_schedule: boolean;
+  shift_type: "auto" | "day" | "night";
+  labour_source: "non_union" | "union" | null;
+  union_local: "183" | "506" | null;
+  union_classification: string | null;
   payroll_status: PayrollStatus;
   approved_by: string | null;
   approved_at: string | null;
@@ -321,6 +328,7 @@ export interface ScheduleEntry {
   worker_id: string;
   work_date: string;
   start_time: string | null;
+  shift_type: "auto" | "day" | "night";
   notes: string | null;
   created_by: string | null;
   created_at: string;
@@ -329,7 +337,25 @@ export interface ScheduleEntry {
 export interface PayRate {
   profile_id: string;
   company_id: string;
-  hourly_rate: number;
+  hourly_rate: number | null;
+  labour_source: "non_union" | "union";
+  union_local: "183" | "506" | null;
+  union_classification: string;
+  updated_at: string;
+}
+
+export interface UnionRateSchedule {
+  id: string;
+  company_id: string;
+  union_local: "183" | "506";
+  classification: string;
+  classification_label: string;
+  effective_from: string;
+  effective_to: string;
+  base_wage: number;
+  total_package: number;
+  night_package_addon: number;
+  late_night_package_addon: number | null;
   updated_at: string;
 }
 

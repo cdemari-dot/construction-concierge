@@ -64,7 +64,7 @@ export default async function JobsPage() {
         </Link>
       </div>
       <p style={{ color: "var(--mute)", fontSize: 12.5, marginBottom: 16 }}>
-        Margin = (billed − bills coded to the job − labour cost) ÷ billed. Labour = shift hours × each person&apos;s hourly cost (set on the Team page). It is live: people still clocked in count up to this minute, and the page refreshes every 30 seconds.
+        Margin = (billed − bills coded to the job − labour cost) ÷ billed. Labour = shift hours × each person&apos;s loaded rate: LiUNA Total Package for union workers (Day or Night, by work date), or the hourly cost set on Team for non-union. It is live: people still clocked in count up to this minute, and the page refreshes every 30 seconds.
       </p>
       <LiveRefresh seconds={30} />
       <JobsMap jobs={cards} />

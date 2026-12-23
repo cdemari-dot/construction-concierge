@@ -36,7 +36,7 @@ function chosenTime(time: string, nowMs = Date.now()): Date | null {
   return d.getTime() > nowMs ? null : d;
 }
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" });
-const missingColumn = (m: string) => /manual_(in|out)_by|schema cache/i.test(m);
+const missingColumn = (m: string) => /manual_(in|out)_by|shift_type|schema cache/i.test(m);
 
 // The foreman punching crew by hand (forgot, no tablet, dead battery). Today only, at "now" or an earlier time.
 export function ManualPunch({ supabase, sites, me, preferredSite }: { supabase: SupabaseClient; sites: Site[]; me: string; preferredSite?: string }) {
@@ -45,6 +45,7 @@ export function ManualPunch({ supabase, sites, me, preferredSite }: { supabase: 
   const [people, setPeople] = useState<Person[]>([]);
   const [entries, setEntries] = useState<Open[]>([]);
   const [time, setTime] = useState(""); // empty = now
+  const [shiftType, setShiftType] = useState<"auto" | "day" | "night">("auto");
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -76,7 +77,8 @@ export function ManualPunch({ supabase, sites, me, preferredSite }: { supabase: 
       if (error && missingColumn(error.message)) ({ error } = await supabase.from("time_entries").update(patch).eq("id", entry.id));
     } else {
       const row = { company_id: site!.company_id, job_id: site!.id, worker_id: person.id, clock_in_at: at.toISOString() };
-      ({ error } = await supabase.from("time_entries").insert({ ...row, manual_in_by: me }));
+      ({ error } = await supabase.from("time_entries").insert({ ...row, manual_in_by: me, shift_type: shiftType }));
+      if (error && missingColumn(error.message)) ({ error } = await supabase.from("time_entries").insert({ ...row, manual_in_by: me }));
       if (error && missingColumn(error.message)) ({ error } = await supabase.from("time_entries").insert(row));
     }
     setBusy(null);
@@ -118,6 +120,14 @@ export function ManualPunch({ supabase, sites, me, preferredSite }: { supabase: 
       <label style={{ display: "block", fontSize: 12.5, color: "var(--mute)", margin: "8px 0" }}>
         Time (leave empty for now)
         <input className="fa-input" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+      </label>
+      <label style={{ display: "block", fontSize: 12.5, color: "var(--mute)", margin: "8px 0" }}>
+        Shift (auto uses the clock-in time)
+        <select className="fa-input" value={shiftType} onChange={(e) => setShiftType(e.target.value as "auto" | "day" | "night")}>
+          <option value="auto">Auto</option>
+          <option value="day">Day</option>
+          <option value="night">Night</option>
+        </select>
       </label>
       {msg && <div style={{ fontSize: 13, color: msg.ok ? "inherit" : "var(--red)", marginBottom: 8 }}>{msg.text}</div>}
       {people.map((p) => {

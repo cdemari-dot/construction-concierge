@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SetupBanner } from "@/components/ui/SetupBanner";
-import { AddScheduleForm, RemoveScheduleButton } from "@/components/dashboard/ScheduleForm";
+import { AddScheduleForm, RemoveScheduleButton, ScheduleShiftSelect } from "@/components/dashboard/ScheduleForm";
 import { todayToronto } from "@/lib/today";
 import { personLabel } from "@/lib/employeeNumber";
 import type { Job, Profile, ScheduleEntry } from "@/lib/types/database";
@@ -38,7 +38,7 @@ export default async function SchedulePage() {
       <h1 className="display" style={{ fontSize: 22, marginBottom: 4 }}>
         Schedule
       </h1>
-      <p style={{ color: "var(--mute)", fontSize: 13, marginBottom: 16 }}>Next 7 days. Assign crew to a job and a date.</p>
+      <p style={{ color: "var(--mute)", fontSize: 13, marginBottom: 16 }}>Next 7 days. Assign crew to a job and a date. Shift stays on auto unless you mark Day or Night — auto uses the clock-in time for LiUNA rates.</p>
 
       <div style={{ marginBottom: 16 }}>
         <AddScheduleForm jobs={jobList} crew={crewList} />
@@ -70,6 +70,7 @@ export default async function SchedulePage() {
                       style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 3, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}
                     >
                       {crewName.get(e.worker_id) ?? "?"}{e.start_time ? ` ${e.start_time.slice(0, 5)}` : ""}
+                      <ScheduleShiftSelect id={e.id} value={e.shift_type === "day" || e.shift_type === "night" ? e.shift_type : "auto"} />
                       <RemoveScheduleButton id={e.id} />
                     </div>
                   ))}

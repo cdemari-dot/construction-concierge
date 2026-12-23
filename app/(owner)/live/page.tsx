@@ -11,16 +11,26 @@ export default async function LivePage() {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
 
-  const [{ data: open }, { data: crew }, { data: jobs }, { data: me }] = await Promise.all([
+  const [{ data: openRows, error: openError }, { data: crew }, { data: jobs }, { data: me }] = await Promise.all([
     supabase
       .from("time_entries")
-      .select("id, worker_id, job_id, clock_in_at, clock_in_lat, clock_in_lon, clock_in_photo_path, geofence_ok")
+      .select("id, worker_id, job_id, clock_in_at, clock_in_lat, clock_in_lon, clock_in_photo_path, geofence_ok, shift_type")
       .is("clock_out_at", null)
       .order("clock_in_at", { ascending: true }),
     supabase.from("profiles").select("id, full_name, role, employee_number").in("role", ["worker", "foreman"]).eq("status", "active").order("full_name"),
     supabase.from("jobs").select("id, company_id, job_number, name, geofence_lat, geofence_lon").eq("status", "active").order("job_number"),
     supabase.from("profiles").select("id").eq("auth_user_id", auth.user?.id ?? "").maybeSingle(),
   ]);
+  const open =
+    openError && /shift_type|schema cache/i.test(openError.message)
+      ? (
+          await supabase
+            .from("time_entries")
+            .select("id, worker_id, job_id, clock_in_at, clock_in_lat, clock_in_lon, clock_in_photo_path, geofence_ok")
+            .is("clock_out_at", null)
+            .order("clock_in_at", { ascending: true })
+        ).data
+      : openRows;
 
   const people = (crew ?? []) as LivePerson[];
   const jobList = (jobs ?? []) as LiveJob[];
@@ -49,6 +59,7 @@ export default async function LivePage() {
       gps: e.clock_in_lat != null,
       photo: Boolean(e.clock_in_photo_path),
       geofenceOk: e.geofence_ok,
+      shiftType: "shift_type" in e && (e.shift_type === "day" || e.shift_type === "night") ? e.shift_type : "auto",
     };
   });
 
