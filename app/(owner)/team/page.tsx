@@ -31,7 +31,7 @@ export default async function TeamPage() {
         Team
       </h1>
       <p style={{ color: "var(--mute)", fontSize: 13, marginBottom: 16 }}>
-        Workers (and Foremen) get a PIN for the kiosk. Each person is given the next employee number automatically. A Foreman can also be invited with a login so they can use the field app on their own phone. Set each person as non-union (typed hourly cost) or union (LiUNA Local 506 or 183). Choosing union fills the hourly rate from today&apos;s Day Total Package and shows the Night rate — only Owner/PM can see rates.
+        Workers (and Foremen) get a PIN for the kiosk. Each person is given the next employee number automatically. A Foreman can also be invited with a login so they can use the field app on their own phone. After the name, pick Unionized or Non-Union. Unionized asks which LiUNA local and classification, then fills the hourly rate from today&apos;s Day Total Package and shows the Night rate — only Owner/PM can see rates.
       </p>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16, marginBottom: 16 }}>

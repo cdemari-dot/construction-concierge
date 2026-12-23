@@ -75,11 +75,13 @@ marketplace are still deferred — only the agent and scheduler moved up):
 Each Foreman/Worker has a private hourly cost (wage plus payroll burden) in
 `pay_rates` — a separate table, not a column on `profiles`, because every
 signed-in session in a company (including the Foreman kiosk) can read
-`profiles`; `pay_rates` RLS is Owner/PM only. On Team, adding or inviting a
-Foreman/Worker lets Owner/PM pick Non-union (typed hourly cost) or Union
-(LiUNA Local 506 or 183 + classification). Union selection auto-fills the
-hourly rate from today's Day Total Package, shows the Night rate, and saves
-that Day package on `pay_rates` with the union assignment. Job labour cost
+`profiles`; `pay_rates` RLS is Owner/PM only. On Team, the new-employee form
+asks for the name first, then Unionized or Non-Union. Unionized then asks
+which union (LiUNA Local 506 or 183 + classification) and immediately writes
+today's Day Total Package into the hourly rate field, replacing any typed
+value such as 28, and shows the Night rate. Changing local or classification
+updates that rate. Non-Union keeps typed hourly cost. Saving writes the
+union assignment and Day package on `pay_rates`. Job labour cost
 still uses the effective-dated schedule and Day/Night shift at clock-in.
 The `job_labour_cost` view
 (security_invoker, so it inherits that RLS) sums completed shift hours ×
