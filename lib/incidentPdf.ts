@@ -5,6 +5,7 @@ import { clean, wrap, embed, download } from "@/lib/tmPdf";
 import { coBrand, loadDocSettings } from "@/lib/docSettings";
 import { drawCoBrandLockup } from "@/lib/pdf/brand";
 import { loadCcMark } from "@/lib/pdf/ccLogo";
+import { personLabel } from "@/lib/employeeNumber";
 
 const TZ = "America/Toronto";
 const W = 612;
@@ -24,12 +25,12 @@ export async function buildIncidentPdf(supabase: SupabaseClient, id: string): Pr
   const [{ data: job }, { data: company }, { data: reporter }, settings] = await Promise.all([
     supabase.from("jobs").select("job_number, name, address").eq("id", r.job_id).maybeSingle(),
     supabase.from("companies").select("*").eq("id", r.company_id).maybeSingle(),
-    r.worker_id ? supabase.from("profiles").select("full_name").eq("id", r.worker_id).maybeSingle() : Promise.resolve({ data: null }),
+    r.worker_id ? supabase.from("profiles").select("full_name, employee_number").eq("id", r.worker_id).maybeSingle() : Promise.resolve({ data: null }),
     loadDocSettings(supabase, r.company_id),
   ]);
   const j = job as { job_number: string; name: string; address: string | null } | null;
   const co = company as { name: string; logo_path?: string | null } | null;
-  const reporterName = (reporter as { full_name: string } | null)?.full_name ?? "";
+  const reporterName = personLabel(reporter as { full_name: string; employee_number?: string | null } | null, "");
 
   const pdf = await PDFDocument.create();
   pdf.setTitle("Incident report");

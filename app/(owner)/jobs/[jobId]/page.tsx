@@ -5,6 +5,7 @@ import { Tag } from "@/components/ui/Tag";
 import { fmt } from "@/lib/format";
 import { JobBudgetForm } from "@/components/jobs/JobBudgetForm";
 import { JobPmSelect } from "@/components/jobs/JobPmSelect";
+import { personLabel } from "@/lib/employeeNumber";
 import type { ChangeOrder, Job, JobFinancialSummary, Profile } from "@/lib/types/database";
 
 export default async function JobDetailPage({ params }: { params: Promise<{ jobId: string }> }) {
@@ -19,7 +20,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
     supabase.from("job_budgets").select("*").eq("job_id", jobId).maybeSingle(),
     supabase.rpc("job_allocation", { p_job: jobId }),
   ]);
-  const pmOptions = ((pms ?? []) as Profile[]).filter((p) => p.email).map((p) => ({ id: p.id, label: `${p.full_name} (${p.email})` }));
+  const pmOptions = ((pms ?? []) as Profile[]).filter((p) => p.email).map((p) => ({ id: p.id, label: `${personLabel(p)} (${p.email})` }));
 
   if (!job) notFound();
 

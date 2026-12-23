@@ -7,6 +7,7 @@ import { loadCcMark } from "@/lib/pdf/ccLogo";
 import { renderFieldReportPdf, type ReportBlock } from "@/lib/pdf/report";
 import { download } from "@/lib/pdf/storage";
 import { cad } from "@/lib/pdf/text";
+import { personLabel } from "@/lib/employeeNumber";
 import type { Bill, CashFlowAssumptions, CompanyCashPosition, Invoice, Job, WhoIsClockedIn } from "@/lib/types/database";
 
 const TZ = "America/Toronto";
@@ -50,7 +51,7 @@ export async function buildDashboardPdf(supabase: SupabaseClient, companyId: str
     supabase.from("invoices").select("total_amount, paid_at, due_at, status"),
     supabase.from("bills").select("amount, due_date, status").eq("status", "unpaid"),
     supabase.from("cash_flow_assumptions").select("*").maybeSingle(),
-    supabase.from("who_is_clocked_in").select("worker_name, job_name, clock_in_at, geofence_ok").order("clock_in_at", { ascending: false }),
+    supabase.from("who_is_clocked_in").select("worker_name, worker_employee_number, job_name, clock_in_at, geofence_ok").order("clock_in_at", { ascending: false }),
     supabase.from("bids").select("value, stage").in("stage", ["lead", "estimating", "submitted"]),
     supabase.from("incident_reports").select("incident_type, occurred_at").order("occurred_at", { ascending: false }).limit(8),
     supabase.from("daily_logs").select("log_date, work_performed").order("log_date", { ascending: false }).limit(8),
@@ -65,7 +66,7 @@ export async function buildDashboardPdf(supabase: SupabaseClient, companyId: str
   const invoices = (invoiceRows ?? []) as Pick<Invoice, "total_amount" | "paid_at" | "due_at" | "status">[];
   const unpaidBills = (billRows ?? []) as Pick<Bill, "amount" | "due_date" | "status">[];
   const assumptions = assumptionRow as CashFlowAssumptions | null;
-  const crew = (clockedIn ?? []) as Pick<WhoIsClockedIn, "worker_name" | "job_name" | "clock_in_at" | "geofence_ok">[];
+  const crew = (clockedIn ?? []) as Pick<WhoIsClockedIn, "worker_name" | "worker_employee_number" | "job_name" | "clock_in_at" | "geofence_ok">[];
   const openBids = (bidRows ?? []) as { value: number; stage: string }[];
   const pipeline = openBids.reduce((sum, b) => sum + Number(b.value), 0);
   const active = jobList.filter((j) => j.status === "active");
@@ -102,7 +103,7 @@ export async function buildDashboardPdf(supabase: SupabaseClient, companyId: str
   if (crew.length === 0) blocks.push({ type: "prose", text: "Nobody is clocked in." });
   for (const c of crew) {
     const flag = c.geofence_ok === false ? " · off geofence" : c.geofence_ok == null ? " · location not checked" : "";
-    blocks.push({ type: "row", label: c.worker_name, value: `${c.job_name} · in at ${clock(c.clock_in_at)}${flag}` });
+    blocks.push({ type: "row", label: personLabel({ full_name: c.worker_name, employee_number: c.worker_employee_number }), value: `${c.job_name} · in at ${clock(c.clock_in_at)}${flag}` });
   }
 
   const incidents = (incidentRows ?? []) as { incident_type: string; occurred_at: string }[];

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { todayToronto } from "@/lib/today";
 import { ensureTodayTalks } from "@/lib/toolbox";
+import { personLabel } from "@/lib/employeeNumber";
 import type { Job, Profile, ScheduleEntry } from "@/lib/types/database";
 
 export interface CrewRow {
@@ -60,11 +61,11 @@ export async function loadFieldWeek(supabase: SupabaseClient, me: Profile): Prom
   const [{ data: jobRows }, { data: entryRows }, { data: crewRows }] = await Promise.all([
     supabase.from("jobs").select("*").eq("status", "active").order("job_number"),
     supabase.from("schedule_entries").select("*").gte("work_date", dates[0]).lte("work_date", dates[dates.length - 1]),
-    supabase.from("profiles").select("id, full_name, role").in("role", ["foreman", "worker"]).eq("status", "active"),
+    supabase.from("profiles").select("id, full_name, role, employee_number").in("role", ["foreman", "worker"]).eq("status", "active"),
   ]);
   const allJobs = (jobRows ?? []) as Job[];
   const entries = (entryRows ?? []) as ScheduleEntry[];
-  const names = new Map(((crewRows ?? []) as { id: string; full_name: string; role: string }[]).map((c) => [c.id, c]));
+  const names = new Map(((crewRows ?? []) as { id: string; full_name: string; role: string; employee_number?: string | null }[]).map((c) => [c.id, c]));
 
   const seesAll = me.role === "owner" || me.role === "pm";
   const myJobIds = new Set<string>();
@@ -108,7 +109,7 @@ export async function loadFieldWeek(supabase: SupabaseClient, me: Profile): Prom
           const p = isToday ? punches.find((x) => x.job_id === j.id && x.worker_id === e.worker_id) : undefined;
           return {
             id: e.worker_id,
-            name: names.get(e.worker_id)?.full_name ?? "Crew member",
+            name: personLabel(names.get(e.worker_id), "Crew member"),
             startTime: e.start_time ? e.start_time.slice(0, 5) : null,
             clockedInAt: p?.clock_in_at ?? null,
             clockedOut: Boolean(p?.clock_out_at),
@@ -122,7 +123,7 @@ export async function loadFieldWeek(supabase: SupabaseClient, me: Profile): Prom
         for (const p of punches.filter((x) => x.job_id === j.id && x.off_schedule && !here.some((e) => e.worker_id === x.worker_id))) {
           crew.push({
             id: p.worker_id,
-            name: names.get(p.worker_id)?.full_name ?? "Crew member",
+            name: personLabel(names.get(p.worker_id), "Crew member"),
             startTime: null,
             clockedInAt: p.clock_in_at,
             clockedOut: Boolean(p.clock_out_at),
