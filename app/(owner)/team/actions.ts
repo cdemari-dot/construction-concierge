@@ -7,8 +7,43 @@ import { deliverInvite } from "@/lib/email/invite";
 import { rememberPin } from "@/lib/pinVault";
 import type { UserRole } from "@/lib/types/database";
 import { DEFAULT_CLASSIFICATION, isLabourSource, isUnionLocal } from "@/lib/union/rates";
+import { schedulesFromDb } from "@/lib/union/fromDb";
+import { buildPayRateWrite } from "@/lib/union/teamRate";
+import type { UnionRateSchedule } from "@/lib/types/database";
 
 const INVITE_ROLES: UserRole[] = ["owner", "pm", "foreman", "kiosk", "estimator"];
+
+async function companyUnionSchedules(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const { data } = await supabase.from("union_rate_schedules").select("*");
+  return schedulesFromDb((data ?? []) as UnionRateSchedule[]);
+}
+
+async function writePayRate(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  companyId: string,
+  profileId: string,
+  v: { labour_source: string; union_local: string | null; union_classification: string; hourly_rate: number | null },
+) {
+  const row = buildPayRateWrite({
+    ...v,
+    schedules: await companyUnionSchedules(supabase),
+  });
+  const { error } = await supabase.from("pay_rates").upsert(
+    {
+      profile_id: profileId,
+      company_id: companyId,
+      ...row,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "profile_id" },
+  );
+  if (error) {
+    if (/labour_source|union_rate_schedules|schema cache/i.test(error.message)) {
+      throw new Error("Union rates aren't set up yet: run migration 0036_union_labour_rates.sql in the Supabase SQL editor.");
+    }
+    throw new Error(error.message);
+  }
+}
 
 async function companyName(supabase: Awaited<ReturnType<typeof createClient>>, companyId: string): Promise<string> {
   const { data } = await supabase.from("companies").select("name").eq("id", companyId).maybeSingle();
@@ -59,27 +94,14 @@ export async function addCrewMember(formData: FormData): Promise<{ name: string;
   if (pinError) throw new Error(pinError.message);
   await rememberPin(supabase, user.profile.company_id, profile.id, pin);
 
-  if (labourSource === "union") {
-    if (!isUnionLocal(unionLocal)) throw new Error("Pick LiUNA Local 506 or Local 183.");
-    const { error: rateError } = await supabase.from("pay_rates").upsert(
-      {
-        profile_id: profile.id,
-        company_id: user.profile.company_id,
-        hourly_rate: null,
-        labour_source: "union",
-        union_local: unionLocal,
-        union_classification: unionClass || DEFAULT_CLASSIFICATION,
-      },
-      { onConflict: "profile_id" },
-    );
-    if (rateError) throw new Error(rateError.message);
-  } else if (rateText !== "") {
-    const rate = Number(rateText);
-    if (!Number.isFinite(rate) || rate < 0) throw new Error("Enter a valid hourly cost");
-    const { error: rateError } = await supabase
-      .from("pay_rates")
-      .upsert({ profile_id: profile.id, company_id: user.profile.company_id, hourly_rate: rate, labour_source: "non_union" }, { onConflict: "profile_id" });
-    if (rateError) throw new Error(rateError.message);
+  if (labourSource === "union" || rateText !== "") {
+    const rate = rateText === "" ? null : Number(rateText);
+    await writePayRate(supabase, user.profile.company_id, profile.id, {
+      labour_source: labourSource,
+      union_local: labourSource === "union" ? unionLocal : null,
+      union_classification: unionClass || DEFAULT_CLASSIFICATION,
+      hourly_rate: labourSource === "union" ? null : rate,
+    });
   }
 
   revalidatePath("/team");
@@ -110,13 +132,33 @@ export async function inviteTeamMember(formData: FormData): Promise<{ emailed: b
   }
   if (taken) throw new Error(`That email is already used by ${taken.full_name}.`);
 
-  const { error } = await supabase.from("profiles").insert({
-    company_id: user.profile.company_id,
-    full_name: fullName,
-    email,
-    role,
-  });
-  if (error) throw new Error(error.message);
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .insert({
+      company_id: user.profile.company_id,
+      full_name: fullName,
+      email,
+      role,
+    })
+    .select("id")
+    .single();
+  if (error || !profile) throw new Error(error?.message ?? "Could not save the invite.");
+
+  if (role === "foreman") {
+    const labourSource = String(formData.get("labour_source") || "non_union");
+    const unionLocal = String(formData.get("union_local") || "");
+    const unionClass = String(formData.get("union_classification") || DEFAULT_CLASSIFICATION);
+    const rateText = String(formData.get("hourly_rate") || "").trim();
+    if (labourSource === "union" || rateText !== "") {
+      const rate = rateText === "" ? null : Number(rateText);
+      await writePayRate(supabase, user.profile.company_id, profile.id, {
+        labour_source: labourSource,
+        union_local: labourSource === "union" ? unionLocal : null,
+        union_classification: unionClass || DEFAULT_CLASSIFICATION,
+        hourly_rate: labourSource === "union" ? null : rate,
+      });
+    }
+  }
 
   revalidatePath("/team");
   return deliverInvite({
@@ -218,28 +260,8 @@ export async function setLabourAssignment(
   if (!user) throw new Error("Not signed in");
   if (!isLabourSource(v.labour_source)) throw new Error("Pick non-union or union labour.");
   if (v.labour_source === "union" && !isUnionLocal(v.union_local)) throw new Error("Pick LiUNA Local 506 or Local 183.");
-  if (v.labour_source === "non_union" && v.hourly_rate != null && (!Number.isFinite(v.hourly_rate) || v.hourly_rate < 0)) {
-    throw new Error("Enter a valid hourly rate");
-  }
   const supabase = await createClient();
-  const { error } = await supabase.from("pay_rates").upsert(
-    {
-      profile_id: profileId,
-      company_id: user.profile.company_id,
-      labour_source: v.labour_source,
-      union_local: v.labour_source === "union" ? v.union_local : null,
-      union_classification: v.union_classification || DEFAULT_CLASSIFICATION,
-      hourly_rate: v.labour_source === "union" ? null : v.hourly_rate,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "profile_id" },
-  );
-  if (error) {
-    if (/labour_source|union_rate_schedules|schema cache/i.test(error.message)) {
-      throw new Error("Union rates aren't set up yet: run migration 0036_union_labour_rates.sql in the Supabase SQL editor.");
-    }
-    throw new Error(error.message);
-  }
+  await writePayRate(supabase, user.profile.company_id, profileId, v);
   revalidatePath("/team");
   revalidatePath("/jobs");
   revalidatePath("/scale");

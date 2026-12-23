@@ -7,6 +7,7 @@ import { JobBudgetForm } from "@/components/jobs/JobBudgetForm";
 import { JobLabourForm } from "@/components/jobs/JobLabourForm";
 import { JobPmSelect } from "@/components/jobs/JobPmSelect";
 import { schedulesFromDb } from "@/lib/union/fromDb";
+import { schedulesOrOfficial } from "@/lib/union/teamRate";
 import { personLabel } from "@/lib/employeeNumber";
 import type { ChangeOrder, Job, JobFinancialSummary, Profile, UnionRateSchedule } from "@/lib/types/database";
 
@@ -53,7 +54,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
         source={j.default_labour_source ?? null}
         local={j.default_union_local ?? null}
         classification={j.default_union_classification ?? null}
-        schedules={schedulesFromDb((schedules ?? []) as UnionRateSchedule[])}
+        schedules={schedulesOrOfficial(schedulesFromDb((schedules ?? []) as UnionRateSchedule[]))}
       />
 
       <JobBudgetForm

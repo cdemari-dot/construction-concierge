@@ -5,6 +5,7 @@ import { SetupBanner } from "@/components/ui/SetupBanner";
 import { AddCrewForm, CrewRow, InviteTeamForm } from "@/components/dashboard/TeamForms";
 import { openPin } from "@/lib/pinVault";
 import { schedulesFromDb } from "@/lib/union/fromDb";
+import { schedulesOrOfficial } from "@/lib/union/teamRate";
 import type { PayRate, Profile, UnionRateSchedule } from "@/lib/types/database";
 
 export default async function TeamPage() {
@@ -22,7 +23,7 @@ export default async function TeamPage() {
   const pinBy = new Map(canSee ? ((vault ?? []) as { profile_id: string; pin_enc: string }[]).map((v) => [v.profile_id, openPin(v.pin_enc)]) : []);
   const list = (profiles ?? []) as Profile[];
   const rateBy = new Map(((rates ?? []) as PayRate[]).map((r) => [r.profile_id, r]));
-  const scheduleRows = schedulesFromDb((schedules ?? []) as UnionRateSchedule[]);
+  const scheduleRows = schedulesOrOfficial(schedulesFromDb((schedules ?? []) as UnionRateSchedule[]));
 
   return (
     <div>
@@ -30,12 +31,12 @@ export default async function TeamPage() {
         Team
       </h1>
       <p style={{ color: "var(--mute)", fontSize: 13, marginBottom: 16 }}>
-        Workers (and Foremen) get a PIN for the kiosk. Each person is given the next employee number automatically. A Foreman can also be invited with a login so they can use the field app on their own phone. Set each person as non-union (typed hourly cost) or union (LiUNA Local 506 or 183). Union labour uses the live Total Package for today&apos;s date and Day/Night shift — only Owner/PM can see rates.
+        Workers (and Foremen) get a PIN for the kiosk. Each person is given the next employee number automatically. A Foreman can also be invited with a login so they can use the field app on their own phone. Set each person as non-union (typed hourly cost) or union (LiUNA Local 506 or 183). Choosing union fills the hourly rate from today&apos;s Day Total Package and shows the Night rate — only Owner/PM can see rates.
       </p>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16, marginBottom: 16 }}>
         <AddCrewForm schedules={scheduleRows} />
-        <InviteTeamForm />
+        <InviteTeamForm schedules={scheduleRows} />
       </div>
 
       <section className="cc-card">

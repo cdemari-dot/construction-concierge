@@ -1,7 +1,8 @@
 "use client";
 
-import { CLASSIFICATIONS_BY_LOCAL, CLASSIFICATION_LABELS, DEFAULT_CLASSIFICATION, liveDayNightPackages, pickSchedule, type LabourSource, type UnionLocal, type UnionRateRow } from "@/lib/union/rates";
+import { CLASSIFICATIONS_BY_LOCAL, CLASSIFICATION_LABELS, DEFAULT_CLASSIFICATION, type LabourSource, type UnionLocal, type UnionRateRow } from "@/lib/union/rates";
 import { moneyHr } from "@/lib/union/fromDb";
+import { liveUnionPackages } from "@/lib/union/teamRate";
 import { todayToronto } from "@/lib/today";
 
 const inputStyle: React.CSSProperties = {
@@ -38,8 +39,7 @@ export function UnionLabourFields({
 }) {
   const today = todayToronto();
   const classes = CLASSIFICATIONS_BY_LOCAL[local];
-  const row = source === "union" ? pickSchedule(schedules, local, classification || DEFAULT_CLASSIFICATION, today) : null;
-  const live = row ? liveDayNightPackages(row) : null;
+  const live = source === "union" ? liveUnionPackages(schedules, local, classification || DEFAULT_CLASSIFICATION, today) : null;
 
   return (
     <div style={{ display: "grid", gap: 8 }}>
@@ -86,7 +86,7 @@ export function UnionLabourFields({
                 </>
               )}
               <div style={{ color: "var(--mute)", fontSize: 11.5, marginTop: 2 }}>
-                Picked from the {row?.effective_from}–{row?.effective_to} schedule. Night is detected from clock-in time.
+                Picked from the {live.effective_from}–{live.effective_to} schedule. Night is detected from clock-in time.
               </div>
             </div>
           ) : (
@@ -95,6 +95,72 @@ export function UnionLabourFields({
         </>
       )}
     </div>
+  );
+}
+
+export function UnionHourlyRateField({
+  source,
+  local,
+  classification,
+  schedules,
+  rateText,
+  onRateText,
+  name = "hourly_rate",
+}: {
+  source: LabourSource | "";
+  local: UnionLocal;
+  classification: string;
+  schedules: UnionRateRow[];
+  rateText: string;
+  onRateText?: (v: string) => void;
+  name?: string;
+}) {
+  const live = source === "union" ? liveUnionPackages(schedules, local, classification || DEFAULT_CLASSIFICATION) : null;
+  const unionValue = live ? live.day.toFixed(2) : "";
+
+  if (source === "union") {
+    return (
+      <label style={{ fontSize: 11.5, color: "var(--mute)", display: "grid", gap: 4 }}>
+        Hourly cost to you, $/hr (LiUNA Day Total Package — filled from the schedule, only Owner/PM can see this)
+        <input
+          name={name}
+          type="number"
+          min="0"
+          step="0.01"
+          readOnly
+          value={unionValue}
+          placeholder="Select local and classification"
+          style={{ ...inputStyle, color: "var(--text)" }}
+        />
+        {live && (
+          <span style={{ fontSize: 12.5, color: "var(--text)" }}>
+            Night shift <b className="mono">{moneyHr(live.night)}</b>
+            {live.lateNight != null && (
+              <>
+                {" · "}9 p.m. Sun–Thu <b className="mono">{moneyHr(live.lateNight)}</b>
+              </>
+            )}
+          </span>
+        )}
+      </label>
+    );
+  }
+
+  return (
+    <label style={{ fontSize: 11.5, color: "var(--mute)", display: "grid", gap: 4 }}>
+      Hourly cost to you, $/hr (wage plus payroll burden — only Owner/PM can see this)
+      <input
+        name={name}
+        type="number"
+        min="0"
+        step="0.01"
+        placeholder="e.g. 48.50"
+        value={onRateText ? rateText : undefined}
+        defaultValue={onRateText ? undefined : rateText}
+        onChange={onRateText ? (e) => onRateText(e.target.value) : undefined}
+        style={inputStyle}
+      />
+    </label>
   );
 }
 
